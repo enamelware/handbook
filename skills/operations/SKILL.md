@@ -83,14 +83,14 @@ Nothing reaches main until the person has tested it.
 
 ## Commands
 
-The commands live in each repo today. In version 2 of this handbook they move into the plugin and become /enamelware:draft, /enamelware:next and /enamelware:tidy.
+The commands ship with this plugin, together with the workflow they run, the helper agents, the agent guard and the workflow scripts: one copy for every repo. Each repo sets them up with one settings file and keeps only what is its own ([docs/repo-setup.md](../../docs/repo-setup.md)).
 
 | Command | Does |
 | --- | --- |
-| /draft | Turns a pasted spec into one or more issues in Drafted. Never builds. A paste that is only a spec counts as the go-ahead to draft |
-| /next | First merges the pull requests of cards moved to Done and resumes unfinished work, then builds one issue: More to do first, then Ready for dev, ending with an open pull request |
-| /next all, /next N | Builds in batches until both columns are empty, or N issues. Never stops to ask: blocked issues are labelled and skipped |
-| /tidy | Idle work: test improvements, then refactor proposals filed as Drafted issues |
+| /enamelware:draft | Turns a pasted spec into one or more issues in Drafted. Never builds. A paste that is only a spec counts as the go-ahead to draft |
+| /enamelware:next | First merges the pull requests of cards moved to Done and resumes unfinished work, then builds one issue: More to do first, then Ready for dev, ending with an open pull request. The main session only coordinates: it runs the merge step, picks the issue, moves cards and reports, while every build, fix, review and finish runs in a fresh helper started for that one job |
+| /enamelware:next all, /enamelware:next N | Builds in batches until both columns are empty, or N issues, coordinated the same way. Never stops to ask: blocked issues are labelled and skipped |
+| /enamelware:tidy | Idle work: test improvements, then refactor proposals filed as Drafted issues |
 
 ## Working rules
 
@@ -98,6 +98,7 @@ The commands live in each repo today. In version 2 of this handbook they move in
 - **Safe to stop.** One branch per issue, checkpoints pushed as work goes, and main only holds tested work. After any interruption, the next run resumes first.
 - **Testing is split.** Claude Code runs every automated check itself and never asks the person to run commands. The person only does exploratory testing on devices.
 - **Judge a run by its exit code,** not by its last line of output.
+- **Checks stay short, and the long one stays out of big sessions.** The quick check finishes in under five minutes. The full check never runs inside a builder or any other helper: /enamelware:next's coordinator runs it.
 - **Commits** are small, reference their issue, and are authored as Enamelware.
 
 ## Handing work to Claude Code

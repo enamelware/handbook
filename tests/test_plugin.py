@@ -52,6 +52,16 @@ class Shipped(unittest.TestCase):
         for f in files("bin"):
             self.assertTrue(os.access(os.path.join(ROOT, f), os.X_OK), f)
 
+    def test_the_code_licence_is_there(self):
+        self.assertIn("MIT License", read("LICENSE-CODE"))
+        self.assertIn("Copyright (c) 2026 Mario Carabotta", read("LICENSE-CODE"))
+        self.assertIn("[MIT License](LICENSE-CODE)", read("README.md"))
+
+    def test_version(self):
+        manifest = json.loads(read(".claude-plugin", "plugin.json"))
+        self.assertEqual(manifest["version"], "2.0.0")
+        self.assertEqual(manifest["license"], "CC-BY-4.0 AND MIT")
+
     def test_commands_and_agents(self):
         self.assertEqual(files("commands", ".md"), ["commands/draft.md", "commands/next.md", "commands/tidy.md"])
         self.assertEqual(files("agents", ".md"), ["agents/refactor-scout.md", "agents/reviewer.md",

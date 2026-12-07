@@ -36,6 +36,18 @@ Read only what the task needs.
 - **Other AI tools:** the skills follow the open Agent Skills format. Start from this README and open the one file the task needs.
 - **People:** read this README, then the skill for what you're interested in.
 
+## What the plugin contains
+
+Installed in a repo, the plugin brings the handbook and the workflow every Enamelware repo runs, as one shared copy:
+
+- **The skills:** decisions, product, design, development and operations, each loading by itself when a task matches it.
+- **The commands:** /enamelware:draft, /enamelware:next and /enamelware:tidy ([skills/operations](skills/operations/SKILL.md), "Commands"), with the workflow they run split by role in `workflow/`, so each helper reads only its part.
+- **The helper agents:** reviewer, test-checker, test-writer and refactor-scout.
+- **The agent guard:** a hook that keeps the helper agents in their lanes and asks first before a push that names its target.
+- **The workflow scripts,** by stable names: enamelware-board, enamelware-branch-done, enamelware-restack, enamelware-forget-note and enamelware-peek.
+
+What each repo keeps, and how a new repo adopts the plugin: [docs/repo-setup.md](docs/repo-setup.md).
+
 ## Licence
 
-The text of this handbook is licensed under [CC BY 4.0](LICENSE). Copyright Mario Carabotta.
+The text of this handbook (the skills and the docs) is licensed under [CC BY 4.0](LICENSE). The code in it (`bin/`, `lib/`, the hooks, the commands, the agents, the workflow and the tests) is licensed under the [MIT License](LICENSE-CODE), and each code file says so in its SPDX header. Copyright Mario Carabotta.
