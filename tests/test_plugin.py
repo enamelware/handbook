@@ -106,7 +106,9 @@ class Coordinator(unittest.TestCase):
 
 class Wording(unittest.TestCase):
     def test_the_person_never_the_owner_or_the_designer(self):
-        for f in WORKFLOW_TEXT:
+        pages = ["docs/repo-setup.md", "docs/v2-migration/README.md",
+                 "docs/v2-migration/kettle-video/claude-md-section.md", "docs/v2-migration/enamel/claude-md-section.md"]
+        for f in WORKFLOW_TEXT + pages:
             with self.subTest(file=f):
                 self.assertNotRegex(read(f).lower(), r"\bthe (owner|designer)\b")
 

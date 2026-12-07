@@ -1,0 +1,27 @@
+# Moving Kettle Video and Enamel to v2
+
+Drafts for switching each repo to the workflow in the plugin. Nothing here is applied yet; Enamel is tried first. How any repo adopts the plugin is in [repo-setup.md](../repo-setup.md).
+
+| Repo | Settings file (becomes `.claude/enamelware.json`) | CLAUDE.md section |
+| --- | --- | --- |
+| Kettle Video | [enamelware.json](kettle-video/enamelware.json) | [claude-md-section.md](kettle-video/claude-md-section.md) |
+| Enamel | [enamelware.json](enamel/enamelware.json) | [claude-md-section.md](enamel/claude-md-section.md) |
+
+## What each repo deletes
+
+| | Kettle Video | Enamel |
+| --- | --- | --- |
+| Commands | `.claude/commands/draft.md`, `next.md`, `tidy.md` | the same |
+| Agents | `.claude/agents/reviewer.md`, `test-checker.md`, `test-writer.md`, `refactor-scout.md` | the same |
+| Hook | `.claude/hooks/agent_guard.py` | the same |
+| Board settings | `.claude/board.json` (now in `.claude/enamelware.json`) | the same |
+| Scripts | `scripts/board.sh`, `branch-done.sh`, `forget-note.sh`, `peek.sh` | the same, and `scripts/restack.sh` |
+| Tests of moved files (now in the handbook's `tests/`) | `tests/test_agent_guard.py`, `test_board_script.py`, `test_board_pull_requests.py`, `test_pr_permissions.py` | `tests/test_agent_guard.py`, `test_board_script.py`, `test_merge_step.py`, `test_restack.py`, `test_pr_refused.py` |
+
+## What each repo changes
+
+- **`.claude/settings.json`:** the rules for `scripts/board.sh`, `branch-done.sh`, `forget-note.sh`, `peek.sh` (and Enamel's `restack.sh`) become the `enamelware-*` rules in [repo-setup.md](../repo-setup.md), with the other new workflow rules there (reading the plugin's folder, `git revert`, `git ls-remote`, Enamel's merge rules for Kettle Video). Kettle Video drops its `PreToolUse` hook (the plugin's guard does it now); Enamel drops its `git push *:*` ask rule (the guard asks instead, without the warning).
+- **`scripts/test.sh`:** Enamel's quick check accepts check names (and may ignore them), as the shared interface says. Kettle Video's already does.
+- **Tests that read the moved files as text** must point at the plugin's copies or drop the parts that moved. Kettle Video: `test_handbook_plugin.py`, `test_decision_levels.py`, `test_idle_work_paused.py`, `test_handbook_sizes.py`, `test_public_text.py`, `test_account_name.py`, `test_kettle_video_name.py`, `test_public_repo.py`, `test_steam_artwork.py`, `test_enamel.py`. Enamel: `test_public_cleanup.py`, `test_release_tags.py`, `test_claude_md_moves.py`, `test_public_voice_rewrite.py`, `test_decision_levels.py`, `test_old_account_name.py`, `test_size_rules.py`, `test_handbook_rules.py`, `test_public_text.py`, `test_enamel_name.py`.
+- **Tools that call the scripts outside Claude Code:** Kettle Video's `tools/release_check.py` and `tools/public_text.py` (and `tests/test_enamel.py`, `tests/test_steam_artwork.py`) run `scripts/peek.sh` or read `.claude/board.json`. The plugin's `bin/` is only on the path inside Claude Code, so these read Enamel's folder themselves, or the settings file instead of `board.json`. Enamel's `tools/release_check.py` reads `.claude/board.json` too.
+- **Docs that describe the workflow:** each repo's `docs/how-this-repo-is-built.md`, and Kettle Video's `docs/dev-environment.md`, point to the plugin instead of `.claude/`. Decision logs keep their history as it is.
