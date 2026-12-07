@@ -1,0 +1,16 @@
+{
+  "description": "The workflow's agent guard: keeps the reviewer, test-checker, test-writer and refactor-scout inside their lanes, and asks first before a git push that names its target with a colon.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/agent_guard.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

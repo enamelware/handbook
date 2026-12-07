@@ -1,0 +1,257 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Mario Carabotta
+
+"""The agent guard (hooks/agent_guard.py) keeps each helper agent in its lane
+and asks first before a push that names its target with a colon.
+
+Ported from Kettle Video's and Enamel's guard tests. The guard is run the way
+Claude Code runs a plugin hook: the tool call as JSON on stdin, the agent
+named by its "agent_type" ("enamelware:reviewer" and so on), and the project
+folder holding one of the two repos' settings files, which give the write
+areas. Calls from the main session or any other agent only get the push check.
+
+Run: python3 -m unittest tests.test_agent_guard
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from tests.harness import GIT_ENV, ROOT, SETTINGS
+
+GUARD = os.path.join(ROOT, "hooks", "agent_guard.py")
+ALL_ROLES = ("reviewer", "test-checker", "test-writer", "refactor-scout")
+
+
+def guard(call, project, role=None):
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=project, **GIT_ENV)
+    args = [sys.executable, GUARD] + ([role] if role else [])
+    r = subprocess.run(args, input=call if isinstance(call, str) else json.dumps(call),
+                       capture_output=True, text=True, env=env, timeout=10)
+    return r
+
+
+class Project(unittest.TestCase):
+    which = "kettle-video"
+
+    def setUp(self):
+        self.project = tempfile.mkdtemp(prefix="enamelware-guard-")
+        self.addCleanup(shutil.rmtree, self.project, True)
+        os.makedirs(os.path.join(self.project, ".claude"))
+        shutil.copy(SETTINGS[self.which], os.path.join(self.project, ".claude", "enamelware.json"))
+        with open(SETTINGS[self.which]) as f:
+            self.settings = json.load(f)
+        subprocess.run(["git", "init", "--quiet", "--initial-branch=main", self.project],
+                       env=dict(os.environ, **GIT_ENV), check=True)
+
+    def call(self, role, tool, tool_input, agent_type=None):
+        agent = agent_type if agent_type is not None else f"enamelware:{role}"
+        return guard({"tool_name": tool, "tool_input": tool_input, "cwd": self.project,
+                      "agent_type": agent}, self.project)
+
+    def bash(self, role, command):
+        return self.call(role, "Bash", {"command": command}).returncode
+
+    def write(self, role, path):
+        return self.call(role, "Write", {"file_path": path, "content": "x"}).returncode
+
+
+READ_ONLY_ALLOWED = [
+    "git status", "git status --porcelain", "git status --short --branch", "git diff", "git diff main",
+    "git diff main --stat", "git diff main -- tests/test_parser.py", "git diff --cached --name-only",
+    "git diff -U10 main", "git log", "git log main..HEAD", "git log --oneline -5", "git log -n 3 --format=%h",
+    'git log --format="%h %s" main..HEAD', "git log -1 --format=%h issue-5", "git show HEAD",
+    "git show main:CLAUDE.md", "gh issue view 30", "gh issue view 30 --comments",
+    "gh issue view 30 --json body,comments", "gh issue view 30 --json title,body,comments,labels",
+    "enamelware-peek log --oneline -5", "enamelware-peek show v0.15.0:VERSION",
+    "enamelware-peek tag --sort=-version:refname", "enamelware-peek tag --list",
+]
+
+REFUSED_FOR_ALL = [
+    "git diff --output=/tmp/x", "git log --output=/tmp/x", "git diff --out=/tmp/x", "git diff --output /tmp/x",
+    "git diff -po", "git diff --ext-diff", "git diff --textconv", "git diff --no-index /etc/passwd README.md",
+    "git -c diff.external=sh diff", "git -C /tmp status", "git -C ../enamel log", "git commit -m x", "git push",
+    "git checkout main", "git restore CLAUDE.md", "git status; rm -rf tests", "git status && git push",
+    "git log | head", "git diff > out.txt", "git diff $(echo --output=x)", "git diff `echo --output=x`",
+    "git diff $OPT", "git diff {--output=x,main}", "git diff \\--output=x", "git diff -*",
+    'git log --format="%h" "unclosed', "gh issue view 30 --web", "gh issue view 30 --json body --jq .body",
+    "gh issue view 30 --json body,assignees", "gh issue view abc", "gh issue comment 30 --body x",
+    "gh issue edit 30 --add-label blocked", "gh api repos/x/y/issues/30", "enamelware-peek log --output=x",
+    "enamelware-peek push", "enamelware-board status 3 Done", "scripts/peek.sh log", "ls",
+    "cat CLAUDE.md", "python3 -c 'print(1)'", "",
+]
+
+ISSUE_LISTS_ALLOWED = [
+    "gh issue list", "gh issue list --state open", "gh issue list --state all --label refactor --limit 200",
+    "gh issue list --state open --json number,title,labels,body --limit 100",
+]
+ISSUE_LISTS_REFUSED = [
+    "gh issue list --web", "gh issue list --json number,assignees", "gh issue list --json number --jq .[]",
+    "gh issue list --state merged", "gh issue list --label", "gh issue list --limit lots",
+    "gh issue list --repo someone/else", "gh issue list --search x",
+]
+
+TEST_RUNNERS = [
+    "scripts/test.sh", "scripts/test.sh quick", "scripts/test.sh quick home_shell_check held_key_check",
+    "scripts/test.sh home_shell_check", "scripts/test.sh --again", "scripts/test.sh full",
+    "scripts/test.sh full --again", "scripts/test.sh unit tests.test_parser", "scripts/test.sh check held_key_check",
+    "scripts/test.sh checks", "scripts/test.sh guide", "scripts/test.sh all",
+    "python3 -m unittest discover -s tests -t .", "python3 -m unittest tests.test_parser",
+    "python3 tests/held_key_check.py",
+]
+
+
+class GuardCases:
+    def test_read_only_commands_are_allowed_for_every_agent(self):
+        for role in ALL_ROLES:
+            for command in READ_ONLY_ALLOWED:
+                with self.subTest(role=role, command=command):
+                    self.assertEqual(self.bash(role, command), 0)
+
+    def test_everything_else_is_refused_for_every_agent(self):
+        for role in ALL_ROLES:
+            for command in REFUSED_FOR_ALL:
+                with self.subTest(role=role, command=command):
+                    self.assertEqual(self.bash(role, command), 2)
+
+    def test_only_test_writer_and_scout_list_issues(self):
+        for command in ISSUE_LISTS_ALLOWED:
+            for role in ALL_ROLES:
+                with self.subTest(role=role, command=command):
+                    expected = 0 if role in ("test-writer", "refactor-scout") else 2
+                    self.assertEqual(self.bash(role, command), expected)
+        for command in ISSUE_LISTS_REFUSED:
+            self.assertEqual(self.bash("test-writer", command), 2, command)
+
+    def test_the_scout_never_runs_tests(self):
+        for command in TEST_RUNNERS:
+            for role in ALL_ROLES:
+                with self.subTest(role=role, command=command):
+                    self.assertEqual(self.bash(role, command), 2 if role == "refactor-scout" else 0)
+        for command in ("scripts/test.sh; rm x", "scripts/test.sh $X", "scripts/test.sh full > log"):
+            self.assertEqual(self.bash("test-checker", command), 2, command)
+
+    def test_write_areas_come_from_the_settings(self):
+        for role in ("reviewer", "test-checker", "test-writer"):
+            areas = self.settings["agents"][role]["writes"]
+            for area in areas:
+                inside = os.path.join(area, "new_file.py") if "." not in area else area
+                with self.subTest(role=role, area=area):
+                    self.assertEqual(self.write(role, os.path.join(self.project, inside)), 0)
+            for outside in ("CLAUDE.md", ".claude/settings.json", ".claude/enamelware.json", "vendor/x.css",
+                            "../elsewhere.txt", "/etc/passwd", "tests/../CLAUDE.md"):
+                if outside.split("/")[0] in areas:
+                    continue
+                with self.subTest(role=role, outside=outside):
+                    self.assertEqual(self.write(role, outside), 2)
+
+    def test_a_link_inside_an_area_pointing_out_is_refused(self):
+        os.makedirs(os.path.join(self.project, "tests"))
+        os.symlink("/etc", os.path.join(self.project, "tests", "out"))
+        self.assertEqual(self.write("test-checker", "tests/out/passwd"), 2)
+
+    def test_the_scout_writes_nothing(self):
+        for path in ("tests/x.py", "README.md", "notes.md"):
+            self.assertEqual(self.write("refactor-scout", path), 2)
+
+    def test_reviewer_commits_tidy_ups_only_on_an_issue_branch(self):
+        env = dict(os.environ, **GIT_ENV)
+        git = lambda *a: subprocess.run(["git", *a], cwd=self.project, env=env, check=True, capture_output=True)
+        git("commit", "--quiet", "--allow-empty", "-m", "start")
+        self.assertEqual(self.bash("reviewer", 'git commit -m "WIP issue-4: reviewer tidy-ups"'), 2, "on main")
+        git("switch", "--quiet", "-c", "issue-4")
+        self.assertEqual(self.bash("reviewer", 'git commit -m "WIP issue-4: reviewer tidy-ups"'), 0)
+        self.assertEqual(self.bash("reviewer", "git add tests/test_x.py"), 0)
+        self.assertEqual(self.bash("reviewer", "git add CLAUDE.md"), 2)
+        self.assertEqual(self.bash("reviewer", "git add -A"), 2)
+        self.assertEqual(self.bash("reviewer", 'git commit -m "Refs #4: done"'), 2)
+        self.assertEqual(self.bash("reviewer", 'git commit --amend -m "WIP issue-4: x"'), 2)
+        for role in ("test-checker", "test-writer", "refactor-scout"):
+            self.assertEqual(self.bash(role, 'git commit -m "WIP issue-4: x"'), 2, role)
+
+
+class KettleVideoGuard(GuardCases, Project):
+    which = "kettle-video"
+
+
+class EnamelGuard(GuardCases, Project):
+    which = "enamel"
+
+
+class WhoIsCalling(Project):
+    def test_the_role_comes_from_the_agent_type(self):
+        self.assertEqual(self.call("x", "Bash", {"command": "ls"}, agent_type="enamelware:reviewer").returncode, 2)
+        self.assertEqual(self.call("x", "Bash", {"command": "ls"}, agent_type="reviewer").returncode, 2)
+
+    def test_the_main_session_and_other_agents_are_not_limited(self):
+        for agent in ("", "general-purpose", "Explore", "other-plugin:reviewer"):
+            with self.subTest(agent=agent):
+                r = self.call("x", "Bash", {"command": "ls"}, agent_type=agent)
+                self.assertEqual((r.returncode, r.stdout), (0, ""))
+                r = self.call("x", "Write", {"file_path": "CLAUDE.md"}, agent_type=agent)
+                self.assertEqual((r.returncode, r.stdout), (0, ""))
+
+    def test_no_settings_means_only_test_checker_writes_and_only_in_tests(self):
+        os.remove(os.path.join(self.project, ".claude", "enamelware.json"))
+        self.assertEqual(self.write("test-checker", "tests/x.py"), 0)
+        self.assertEqual(self.write("reviewer", "tests/x.py"), 2)
+        self.assertEqual(self.write("test-writer", "README.md"), 2)
+
+    def test_unknown_named_role_and_broken_input(self):
+        self.assertEqual(guard({"tool_name": "Bash"}, self.project, role="builder").returncode, 2)
+        self.assertEqual(guard("not json", self.project, role="reviewer").returncode, 2)
+        for call in ("not json", "[]", '{"tool_name": "Read", "tool_input": {"file_path": "a:b"}}'):
+            r = guard(call, self.project)
+            self.assertEqual((r.returncode, r.stdout), (0, ""), call)
+
+
+class PushCheck(Project):
+    ASKS = [
+        "git push origin issue-5:main", "git push origin main:issue-5", "git push origin :issue-5",
+        "git push -u origin issue-5:main", "git push --force-with-lease origin issue-5:main",
+        "git push origin refs/heads/issue-5:refs/heads/main", "git push git@github.com:someone/elsewhere.git main",
+        'git push origin "issue-5:main"', "git -c push.default=current push origin issue-5:main",
+        "/usr/bin/git push origin issue-5:main", "git status && git push origin issue-5:main",
+        "git commit -q -m done; git push origin issue-5:main", "git status\ngit push origin issue-5:main",
+        "git push origin issue-5:main 'unclosed", "echo a#b; git push origin issue-5:main",
+        "git push origin issue-5:main # a note",
+    ]
+    THROUGH = [
+        "git push", "git push -q", "git push -u origin issue-26", "git push origin main", "git push origin issue-26",
+        "git push origin v0.15.0", 'git commit -q -m "WIP issue-26: code"', "git show HEAD:CLAUDE.md",
+        "git log --format=%h:%s", 'git commit -m "fix: one" && git push', "gh issue comment 26 --body-file notes.md",
+    ]
+
+    def decision(self, command, agent=""):
+        r = self.call("x", "Bash", {"command": command}, agent_type=agent)
+        if r.returncode:
+            return "refused"
+        return json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"] if r.stdout else "through"
+
+    def test_a_colon_push_is_asked_about_in_every_session(self):
+        for agent in ("", "general-purpose"):
+            for command in self.ASKS:
+                with self.subTest(agent=agent, command=command):
+                    self.assertEqual(self.decision(command, agent), "ask")
+
+    def test_normal_pushes_and_other_commands_go_through(self):
+        for command in self.THROUGH + READ_ONLY_ALLOWED:
+            with self.subTest(command=command):
+                self.assertEqual(self.decision(command), "through")
+
+
+class PluginHook(unittest.TestCase):
+    def test_hooks_json_runs_the_guard_before_bash_and_file_writes(self):
+        with open(os.path.join(ROOT, "hooks", "hooks.json")) as f:
+            hooks = json.load(f)["hooks"]["PreToolUse"]
+        self.assertEqual(len(hooks), 1)
+        self.assertEqual(set(hooks[0]["matcher"].split("|")), {"Bash", "Write", "Edit", "MultiEdit", "NotebookEdit"})
+        self.assertIn("${CLAUDE_PLUGIN_ROOT}/hooks/agent_guard.py", hooks[0]["hooks"][0]["command"])
+
+
+if __name__ == "__main__":
+    unittest.main()
