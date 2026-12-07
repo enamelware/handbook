@@ -1,0 +1,73 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (c) 2026 Mario Carabotta -->
+
+# Rules for every helper that changes a branch or an issue
+
+You were started by /enamelware:next or /enamelware:tidy for one job. Read only the workflow files your prompt names. The repo's own rules are in `CLAUDE.md` (its hard rules and its "Workflow in this repo" section) and its settings in `.claude/enamelware.json`; the handbook's skills say how Enamelware works (`enamelware:decisions`, `enamelware:operations` "Sizes", `enamelware:development` "Testing" and "Git"). Point to them; don't restate them.
+
+## Commands
+
+- One plain command at a time: no `&&`, `;` or pipes, no `cd`, no `export`, no `git -C`. Filter output in a separate step or with the built-in tools.
+- The board, progress comments and pull requests only through `enamelware-board`; checks only through `scripts/test.sh`; the other repo only through `enamelware-peek`. Direct `gh pr` commands that change anything are refused.
+- **This repo only.** The board is shared with other repos. Read, change and create only this repo's issues: `enamelware-board list` leaves the others out, and `gh issue` without `--repo` stays here. Never pass `--repo`, and never follow a link to act on another repo's issue.
+- Comments are written to a file in the scratchpad and posted with `gh issue comment N --body-file <file>`.
+- Never ask the person anything and never use the interactive question prompt. Never run `scripts/test.sh full`: /enamelware:next runs it outside any helper.
+- `scripts/test.sh` remembers passes against the exact code; "already passed" counts. Never add `--again` to get round it. Judge every run by its exit code.
+- Tracked files are deleted with `git rm`; your own memory notes only with `enamelware-forget-note`, never `rm`.
+
+## Decide or block
+
+Every choice takes one of the handbook's three levels (`enamelware:decisions`, "Three levels"). Decide yourself, without stopping, whenever the choice can be undone with a git revert, you would recommend one option, and no hard stop applies.
+
+- **Decide:** just decide. A line in the decision log (`decisionLog` in the settings) only if a future reader would ask "why?".
+- **Decide and flag** (someone may disagree, or a rule had to be read one way): decide, then comment `Decided: <what>. Why: <one line>. To change it, reply on this issue.` (one per decision; on a resume, not again), add the label (`enamelware-board label N add decided`), record it in the decision log if it is a real decision, and list it in the progress comment's notes for testing.
+- **Hard stops** are the handbook's (`enamelware:decisions`, "Hard stops") plus the extra ones in `CLAUDE.md`'s "Workflow in this repo". They become **Blocked** (below).
+- **Not stops.** Changes that come from the issue or the design system are in scope, even when they look different; never hardcode a size the design system provides. The workflow's own steps (pushing, opening pull requests, the size label) are not choices to stop on.
+- **The other repo** (`otherRepo` in the settings). When its role is `upstream`, this repo uses a pinned copy of it: never change the pin (`otherRepo.pinFile`) or the copy inside an issue other than "Bring in <name> <version>". If an issue can't be built well without a newer version, say so on the issue, link the upgrade issue ("Needs #M first") and handle it as Blocked. When its role is `downstream`, never change it from here: write what it needs in the notes for testing.
+- **Time limit:** one problem stuck for about 30 minutes without progress is Blocked, with what you found and tried.
+
+## Blocked
+
+Nothing goes to `main` and no pull request opens. Keep the work:
+- if the state is clear, commit what is there as `WIP issue-N: blocked` and push; if it was unclear, leave the branch exactly as it is (never reset, delete or rewrite it);
+- `git switch main`;
+- comment on the issue, headed "Blocked", unless your latest comment already says the same: ONE plain-language question (at most 3 numbered options, your recommendation and one sentence why), or for failing checks, what fails and what you tried, with the last verdicts word for word;
+- `enamelware-board label N add blocked`; update the progress comment (`Next: blocked: <one line>`);
+- reply `BLOCKED: #N <title> — <what the person needs to answer>`. /enamelware:next moves the card back.
+
+## The progress comment
+
+One per issue, first line `<!-- kettle-progress -->`, edited in place, never posted twice. Read it with `enamelware-board progress N`; write the whole body to a file and run `enamelware-board progress N <file>`.
+
+```
+<!-- kettle-progress -->
+**Progress** (kept up to date by /next)
+Branch: issue-N <(bundle: #N, #M) | > · From: <More to do | Ready for dev | idle work> · Round started: <YYYY-MM-DD HH:MM>
+Size: <S | M | L> · Path: <reviewer | test-checker, reviewer, full> <· Series: <name> | >
+Check names: <the quick check's names, or "none">
+Checks passed on: <short commit, and which agents; or "not yet">
+Pull request: <#P into main | #P into issue-K | not yet> · Releases: <the version it completes | no>
+<Restack: onto main after #K   (only while the branch waits to be moved onto main)>
+Done: <checkpoints so far>
+Next: <what comes next>
+Plan:
+- <the 3–5 bullet plan for this round>
+Notes for testing:
+- Verified: <one line per thing checked and its result>
+- Not verified: <what in "Done when" couldn't be checked from the terminal, and why, or "nothing">
+- Things to try: <a short list, never commands, or "nothing visible to check">
+- <Saves data differently: what (only when the branch changes how data or settings are saved)>
+- <Version: the new version and its changelog line (only when the repo releases from the merge step)>
+- <For <downstream repo>: what it must do once this is merged, or "nothing" (only for a downstream other repo)>
+- <one line per extra section the settings' testingComment.extra asks for, when it applies>
+- <Decided: one line per flagged decision this round>
+Last update: <YYYY-MM-DD HH:MM>
+```
+
+**Checkpoints** (commit to `issue-N` if anything changed, push, then update the progress comment): **plan** (`WIP issue-N: plan`, `--allow-empty`), **code**, **fixes round R**, **pull request open**, **testing comment posted**, **merged**. Work-in-progress commits are `WIP issue-N: <checkpoint>` (no `#`); the one commit on `main` is `Refs #N: <summary>`, made only by the merge step.
+
+**Every step is safe to repeat.** Before pushing, commenting, labelling or opening anything, check whether it already happened. Never start work while there are uncommitted changes from another issue.
+
+## The hand-over
+
+A report never claims a pass the committed code doesn't have. With everything committed and pushed (`git status --porcelain` empty), run the quick check once more with the issue's check names, on that commit, after the last change. Note the commit (`git log -1 --format=%h`) and the run's exit code ("already passed on this exact code" counts as 0). Your reply ends with `Handed over: commit <short commit>, quick check exit code <code>.`
