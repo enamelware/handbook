@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Mario Carabotta
+#
+# Deletes one of Claude Code's own memory notes for this project, so one
+# narrow permission rule covers it on every device (rm always asks).
+#
+#   enamelware-forget-note NAME.md
+#
+# The memory folder is worked out the way Claude Code names it: the repo's
+# full path with every character that isn't a letter or digit turned into
+# "-", under $HOME/.claude/projects/, then memory/. Only a plain .md file
+# name directly in that folder is accepted; MEMORY.md is the index and is
+# edited, never deleted here. Everything else that deletes files still asks.
+
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../lib/enamelware.sh"
+
+[ "$#" -eq 1 ] || fail "usage: enamelware-forget-note NAME.md"
+name="$1"
+
+[[ "$name" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.md$ ]] || fail "not a plain .md file name: $name"
+[[ "$name" != *..* ]] || fail "not a plain .md file name: $name"
+[ "$name" != "MEMORY.md" ] || fail "MEMORY.md is the index: edit it, don't delete it"
+
+[ -n "${HOME:-}" ] || fail "HOME is not set"
+repo="$(cd "$ROOT" && pwd -P)"
+folder="$HOME/.claude/projects/$(printf '%s' "$repo" | sed 's/[^A-Za-z0-9]/-/g')/memory"
+[ -d "$folder" ] || fail "no memory folder for this project at $folder"
+note="$folder/$name"
+[ -e "$note" ] || [ -L "$note" ] || fail "no such note: $name"
+[ -f "$note" ] && [ ! -L "$note" ] || fail "not a plain file: $name"
+
+rm -- "$note"
+echo "deleted memory note: $name"
+echo "remember to take its line out of MEMORY.md"
