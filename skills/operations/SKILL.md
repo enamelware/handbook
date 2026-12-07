@@ -69,7 +69,7 @@ Nothing reaches main until the person has tested it.
 | --- | --- | --- | --- |
 | **S** | One small change: about 3 files or fewer, not counting tests, the decision log, the changelog, the version file or regenerated files. No new screen, component or page, and no change to data formats, the settings format, where the app keeps or looks for its data, design tokens, launch, the local server, privacy or licences | It crosses any of those limits | The builder writes the code and its tests; the quick check; the reviewer, which also checks the tests |
 | **M** | One feature, one screen, or one component or style guide page, new or changed | It grows past one feature or screen | Same as S |
-| **L** | Several screens, or a change across an app or the design system, that can't usefully be split. Anything that can be split becomes a series instead | Nothing is bigger | The builder writes the code and its tests; the quick check; the test-checker, which adds missing tests; the reviewer, even if the test-checker failed; the full check, once, run by the builder before the pull request goes to testing (the test-checker doesn't run it) |
+| **L** | Several screens, or a change across an app or the design system, that can't usefully be split. Anything that can be split becomes a series instead | Nothing is bigger | The builder writes the code and its tests; the quick check; the test-checker, which adds missing tests; the reviewer, even if the test-checker failed; the full check, once, before the pull request goes to testing, never inside the builder: /next's coordinator runs it, or a small helper that does nothing else (the test-checker doesn't run it) |
 
 - **Each repo names its own files** behind these limits (its settings file, tokens file, launch script, local server, licence and vendored files) in its CLAUDE.md, so the builder can check them.
 - **Choosing a size:** when unsure between two, take the bigger. An issue with no size gets one when /next reads it, with the reason noted on the issue.
@@ -98,7 +98,7 @@ The commands ship with this plugin, together with the workflow they run, the hel
 - **Safe to stop.** One branch per issue, checkpoints pushed as work goes, and main only holds tested work. After any interruption, the next run resumes first.
 - **Testing is split.** Claude Code runs every automated check itself and never asks the person to run commands. The person only does exploratory testing on devices.
 - **Judge a run by its exit code,** not by its last line of output.
-- **Checks stay short, and the long one stays out of big sessions.** The quick check finishes in under five minutes. The full check never runs inside a builder or any other helper: /enamelware:next's coordinator runs it.
+- **Checks stay short, and the long one stays out of big sessions.** The quick check finishes in under five minutes. The full check never runs inside a builder: /enamelware:next's coordinator runs it, or a small helper that does nothing else.
 - **Commits** are small, reference their issue, and are authored as Enamelware.
 
 ## Handing work to Claude Code

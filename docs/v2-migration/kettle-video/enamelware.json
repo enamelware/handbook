@@ -56,13 +56,12 @@
   "testingComment": {
     "extra": [
       {
-        "heading": "Nova risk",
+        "heading": "Risk on ARM (Armada)",
         "when": "only when the change might behave differently on ARM, Armada or a different screen shape (for example Flatpak or system installs, compiled or native code, performance, or a squarer screen)",
         "says": "what could differ and what to look for"
       }
     ]
   },
-  "fullCheckFails": "fix-issue",
   "tidy": {
     "smokeCheck": "open the app, see both tabs list as before, play a film and stop it with B"
   }

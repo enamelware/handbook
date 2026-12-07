@@ -131,7 +131,6 @@ One file holds everything about the workflow that differs between repos. It repl
 | `tryBranch.savesData` | Optional: the line a testing comment adds when a branch changes how data or settings are saved (what trying the branch does to keep the data safe). Left out when the repo keeps no data |
 | `tryBranch.pullRequestLine` | Optional: a line added to every pull request's description, with `{branch}` |
 | `testingComment.extra` | Optional sections a testing comment adds: each with a `heading`, `when` it applies, and what it `says` |
-| `fullCheckFails` | What happens when the full check fails on `main` at the end of /next all: `fix-issue` (a small fix issue goes straight to Ready for dev) or `more-to-do` (the issue that caused it goes back to More to do) |
 | `tidy.smokeCheck` | What the person looks at to check an idle-work branch changed nothing |
 
 Kettle Video's and Enamel's are in [v2-migration](v2-migration/README.md).
@@ -145,6 +144,12 @@ Short, for what can't be a setting. The helpers read it as part of the repo's ru
 - Anything the builder must do after a change (for example regenerate pages), if it isn't in CLAUDE.md already.
 
 The rest of CLAUDE.md stays as it is: the repo's hard rules, its design rules, its public-writing rules.
+
+## Trying v2 before it's published
+
+To try a version of the plugin that isn't published yet, check out the handbook on that branch (for example `v2`) in its own folder, and start Claude Code in the repo with `claude --plugin-dir <that folder>`. The folder's plugin replaces the installed enamelware plugin for that session only; the next session without the option is back on the installed one.
+
+The repo's own workflow files can stay in place during the trial. Its own commands keep their old names (/next next to /enamelware:next), and its own agents keep their own guard: the plugin's guard only limits the plugin's agents. The repo does need its `.claude/enamelware.json` and the rules for the `enamelware-*` scripts for the trial.
 
 ## Adopting the plugin
 

@@ -47,9 +47,7 @@ Never merge or close an issue outside the merge step; never move a card to Done;
 
 ## 5. End of `/next all`: the full check on main
 
-If the merge step merged anything this run: `scripts/test.sh full` on a clean, up-to-date `main` (in the background, judged by its exit code; "already passed" counts). If it fails, find from the run's `Refs #N:` commits which merged issue caused it (`git log --oneline` on the files the failing checks cover). Then, by `fullCheckFails` in the settings:
-- `fix-issue`: file one small issue `<its title>: fix the full check` (the failures, why that issue is the likely cause, `size:S` or bigger, "Follows #N"), add it to the board in Ready for dev, and comment on #N with a link to it.
-- `more-to-do`: move #N to More to do with one comment headed "Full check failed" (what fails and why that issue); if no single issue can be pinned, comment on each candidate.
+If the merge step merged anything this run: `scripts/test.sh full` on a clean, up-to-date `main` (in the background, judged by its exit code; "already passed" counts). If it fails, find from the run's `Refs #N:` commits which merged issue or issues most likely caused it (`git log --oneline` on the files the failing checks cover, and on the failing tests themselves; if several could have, name each). File one small fix issue, `<title>: fix the full check` (the failures, which issue or issues most likely caused them and why, `size:S` or bigger, "Follows #N"), add it to the board and move it straight to Ready for dev (it fixes work already approved), and comment on each named issue with a link to it. Never send an already-merged issue back to More to do.
 Nothing is released while the full check fails.
 
 ## 6. The report

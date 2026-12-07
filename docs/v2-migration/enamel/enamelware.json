@@ -56,7 +56,6 @@
   "testingComment": {
     "extra": []
   },
-  "fullCheckFails": "more-to-do",
   "tidy": {
     "smokeCheck": "see every page of the style guide as before"
   }

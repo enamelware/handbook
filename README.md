@@ -14,7 +14,7 @@ This handbook is how Enamelware works: the principles, standards, workflow and s
 | --- | --- | --- | --- |
 | Kettle | A family of apps, each named Kettle plus its medium. Kettle Video, a controller-first player for local films and TV shows, is the first | GPL-3.0-or-later | One repo per app |
 | Enamel | The design system every Kettle app is styled with: tokens, components, motion, a style guide | MIT | [enamelware/enamel](https://github.com/enamelware/enamel) |
-| The handbook | How Enamelware works: principles, standards, workflow, sources | CC BY 4.0 | [enamelware/handbook](https://github.com/enamelware/handbook) |
+| The handbook | How Enamelware works: principles, standards, workflow, sources | CC BY 4.0 (text), MIT (code) | [enamelware/handbook](https://github.com/enamelware/handbook) |
 
 ## Which file to read
 

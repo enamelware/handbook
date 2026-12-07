@@ -132,7 +132,7 @@ class SettingsFiles(unittest.TestCase):
     NEEDED = ["name", "repo", "board.owner", "board.projectNumber", "board.projectId", "board.statusFieldId",
               "decisionLog", "agents.reviewer.writes", "agents.test-checker.writes", "agents.test-writer.writes",
               "agents.refactor-scout.code", "releases.by", "otherRepo.folder", "otherRepo.role", "tryBranch.how",
-              "fullCheckFails", "tidy.smokeCheck"]
+              "tidy.smokeCheck"]
     COLUMNS = {"Drafted", "Ready for dev", "Building", "More to do", "Ready for testing", "Done"}
 
     def test_both_have_what_is_read(self):
@@ -146,7 +146,7 @@ class SettingsFiles(unittest.TestCase):
                 self.assertIsNotNone(value, f"{which}: {key}")
             self.assertEqual(set(settings["board"]["statusOptions"]), self.COLUMNS, which)
             self.assertIn(settings["releases"]["by"], ("person", "merge-step"))
-            self.assertIn(settings["fullCheckFails"], ("fix-issue", "more-to-do"))
+            self.assertNotIn("fullCheckFails", settings, "one behaviour for every repo")
             self.assertIn("{branch}", settings["tryBranch"]["how"])
 
     def test_releases_from_the_merge_step_say_how(self):

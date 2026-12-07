@@ -185,10 +185,9 @@ class EnamelGuard(GuardCases, Project):
 class WhoIsCalling(Project):
     def test_the_role_comes_from_the_agent_type(self):
         self.assertEqual(self.call("x", "Bash", {"command": "ls"}, agent_type="enamelware:reviewer").returncode, 2)
-        self.assertEqual(self.call("x", "Bash", {"command": "ls"}, agent_type="reviewer").returncode, 2)
 
     def test_the_main_session_and_other_agents_are_not_limited(self):
-        for agent in ("", "general-purpose", "Explore", "other-plugin:reviewer"):
+        for agent in ("", "general-purpose", "Explore", "other-plugin:reviewer", "reviewer", "test-checker"):
             with self.subTest(agent=agent):
                 r = self.call("x", "Bash", {"command": "ls"}, agent_type=agent)
                 self.assertEqual((r.returncode, r.stdout), (0, ""))

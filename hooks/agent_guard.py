@@ -321,8 +321,10 @@ def push_check(call):
 def role_of(call, named):
     if named:
         return named
+    # Only the plugin's own agents: a repo's own agents of the same name
+    # (for example while v2 is being tried) keep their own guard.
     agent = str(call.get("agent_type") or "")
-    name = agent[len(PLUGIN) + 1:] if agent.startswith(PLUGIN + ":") else agent
+    name = agent[len(PLUGIN) + 1:] if agent.startswith(PLUGIN + ":") else ""
     return name if name in ROLES else "session"
 
 
