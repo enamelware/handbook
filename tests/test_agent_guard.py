@@ -83,7 +83,7 @@ REFUSED_FOR_ALL = [
     'git log --format="%h" "unclosed', "gh issue view 30 --web", "gh issue view 30 --json body --jq .body",
     "gh issue view 30 --json body,assignees", "gh issue view abc", "gh issue comment 30 --body x",
     "gh issue edit 30 --add-label blocked", "gh api repos/x/y/issues/30", "enamelware-peek log --output=x",
-    "enamelware-peek push", "enamelware-board status 3 Done", "scripts/peek.sh log", "ls",
+    "enamelware-peek push", "enamelware-board status 3 Done", "scripts/peek.sh log", "find . -name x",
     "cat CLAUDE.md", "python3 -c 'print(1)'", "",
 ]
 
@@ -97,6 +97,27 @@ NOT_REALLY_QUOTED = [
     'git log --grep="$[1+1]"', "git log --grep='a'*", "git log --grep='a'; date", "git log --grep='a' | cat",
     "git log --grep='a'\\''; date'", "git log --grep=$'a'", "git diff -- ~/x", 'git log --grep="a" > "b"',
     "git log '--output=x'",
+]
+
+SEARCHES = [
+    "ls", "ls docs", "ls -la docs tests", "ls -R", "ls --color=never", "ls -- docs", "grep -rn tile",
+    "grep -rn tile .", "grep -rnE 'a.*b|c; d$' docs tests", 'grep -rn "a (b) > c" .', "grep -rn -A 3 -B2 tile docs",
+    "grep -rnA3 tile docs", "grep -rn --include='*.py' --exclude-dir=.git tile .", "grep -rn -e one -e two docs",
+    "grep -rln '/etc/passwd' .", "grep -rn -- '--output' docs", "grep -5 tile README.md",
+    "git grep tile", "git grep -n 'a|b' -- docs", "git grep -n -e tile main:docs", "git grep -li --untracked tile '*.py'",
+    "git ls-files", "git ls-files 'tests/*.py'", "git ls-files -o --exclude-standard", "git ls-files -- docs",
+    "git log -G 'tile.*focus' --oneline", "git log -Gtile", "git log -S 'a; b' -- docs", "git log -G tile -i --stat",
+]
+SEARCHES_REFUSED = [
+    "ls ..", "ls /etc", "ls ~", "ls ~/.ssh", "ls docs; ls tests", "ls *.md", "ls docs | head",
+    "grep -rn tile ..", "grep -rn tile /etc", "grep -rn tile ~/.ssh", "grep -rn x docs/../..",
+    "grep -rn -e x /etc/passwd", "grep -rf /etc/passwd .", "grep -f patterns .", "grep --file=x .", "grep -R tile .",
+    "grep --filter='*:cat' x .", "grep --pager=less x .", "grep -rn a* .", "grep -rn a .; ls", "grep -rn a . > out.txt",
+    "grep -rn $X .", 'grep -rn "$X" .', "grep -rn x $(ls)", "grep", "grep -n", "grep -A x y docs", "egrep x docs",
+    "git grep -O tile", "git grep -Oless tile", "git grep --open-files-in-pager=less tile", "git grep --no-index x /etc",
+    "git grep --ext-grep x", "git grep -f x", "git grep tile | head", "git ls-files -X /etc/passwd",
+    "git ls-files --exclude-from=/etc/passwd", "git ls-files /etc", "git -C .. grep tile", "git -C .. ls-files",
+    "git log -G", "git log -G --output=x", "git status -Gx", "rg tile", "find . -delete",
 ]
 
 ISSUE_LISTS_ALLOWED = [
@@ -138,6 +159,17 @@ class GuardCases:
                 with self.subTest(role=role, command=command):
                     self.assertEqual(self.bash(role, command), 0)
             for command in NOT_REALLY_QUOTED:
+                with self.subTest(role=role, command=command):
+                    self.assertEqual(self.bash(role, command), 2)
+
+    def test_every_agent_searches_the_repo_and_only_the_repo(self):
+        os.makedirs(os.path.join(self.project, "docs"))
+        os.symlink("/etc", os.path.join(self.project, "docs", "out"))
+        for role in ALL_ROLES:
+            for command in SEARCHES:
+                with self.subTest(role=role, command=command):
+                    self.assertEqual(self.bash(role, command), 0)
+            for command in SEARCHES_REFUSED + ["ls docs/out", "grep x docs/out/passwd"]:
                 with self.subTest(role=role, command=command):
                     self.assertEqual(self.bash(role, command), 2)
 
@@ -246,6 +278,7 @@ class EveryAgent(Project):
             for area in areas:
                 self.assertIn("this repo" if area == "." else area, said[role])
         for role in ALL_ROLES:
+            self.assertIn("git grep", said[role])
             self.assertEqual("gh issue list" in said[role], role in ("test-writer", "refactor-scout"), role)
             self.assertEqual("scripts/test.sh" in said[role], role != "refactor-scout", role)
             self.assertEqual("git commit" in said[role], role == "reviewer", role)
@@ -322,12 +355,12 @@ class EnamelGuard(GuardCases, Project):
 
 class WhoIsCalling(Project):
     def test_the_role_comes_from_the_agent_type(self):
-        self.assertEqual(self.call("x", "Bash", {"command": "ls"}, agent_type="enamelware:reviewer").returncode, 2)
+        self.assertEqual(self.call("x", "Bash", {"command": "cat x"}, agent_type="enamelware:reviewer").returncode, 2)
 
     def test_the_main_session_and_other_agents_are_not_limited(self):
         for agent in ("", "general-purpose", "Explore", "other-plugin:reviewer", "reviewer", "test-checker"):
             with self.subTest(agent=agent):
-                r = self.call("x", "Bash", {"command": "ls"}, agent_type=agent)
+                r = self.call("x", "Bash", {"command": "cat x"}, agent_type=agent)
                 self.assertEqual((r.returncode, r.stdout), (0, ""))
                 r = self.call("x", "Write", {"file_path": "CLAUDE.md"}, agent_type=agent)
                 self.assertEqual((r.returncode, r.stdout), (0, ""))

@@ -24,7 +24,9 @@ what its role may do, so it corrects itself and nobody is asked):
     subshells, `$(...)`, `bash -c`, and redirections;
   - anything that prints the environment, where secrets are.
 
-The four checking agents are also refused every command not listed here:
+The four checking agents are also refused every command not listed here, and
+searches, which all four may run inside the repo (ls, grep, git grep,
+git ls-files and git log -G, with plain options):
   reviewer        Bash: read-only git, gh issue view, the tests, and
                   committing its own tidy-ups on an issue branch
                   (git add <files>, git commit -m "WIP issue-N: ...").
@@ -105,6 +107,29 @@ SAFE_GIT_VALUE_OPTIONS = {
     "--diff-filter", "--untracked-files", "--stat", "--color", "--date",
     "--decorate", "--word-diff", "--find-renames", "--abbrev", "--sort",
 }
+
+# Options that only choose which changes git lists: -G and -S (the text that
+# changed) take the next word when nothing is glued on.
+SAFE_GIT_FLAGS |= {"-i", "--regexp-ignore-case", "--pickaxe-regex", "--pickaxe-all"}
+GIT_TEXT_SEARCHES = ("-G", "-S")
+
+# Searching the code. Allow-lists again, as grep (Claude Code's is ugrep) has
+# options that run programs (--filter, --pager; git grep's -O) or read a file
+# of patterns (-f). Short options may be glued together (-rnE).
+SEARCH_FLAGS = re.compile(r"-[rnilLcowvEFGPhHsqaIx]+")
+SEARCH_NUMBERS = re.compile(r"-[rnilLcowvEFGPhHsqaIx]*[ABCm](\d*)")
+SEARCH_PATTERN = re.compile(r"-[rnilLcowvEFGPhHsqaIx]*e(.*)", re.S)
+SEARCH_LONG = {
+    "--recursive", "--line-number", "--ignore-case", "--files-with-matches", "--files-without-match",
+    "--name-only", "--count", "--only-matching", "--word-regexp", "--line-regexp", "--invert-match",
+    "--extended-regexp", "--fixed-strings", "--basic-regexp", "--perl-regexp", "--no-filename",
+    "--with-filename", "--no-messages", "--text", "--cached", "--untracked", "--full-name",
+}
+SEARCH_LONG_VALUES = {"--include", "--exclude", "--exclude-dir", "--color", "--max-count", "--context",
+                      "--after-context", "--before-context"}
+LS_FLAGS = re.compile(r"-[A-Za-z1]+|--[a-z-]+(=[\w+-]+)?")
+LS_FILES_FLAGS = {"-c", "-d", "-m", "-o", "-s", "-t", "-z", "--cached", "--deleted", "--modified", "--others",
+                  "--stage", "--exclude-standard", "--full-name"}
 
 # Short options with a number glued on: -3, -n5, -U10.
 SAFE_GIT_NUMBERED = re.compile(r"-(\d+|n\d+|U\d+)")
@@ -227,6 +252,8 @@ def may(role, project):
             commands.append("git add <files> only for the files it may write, and git commit without -a or --amend")
     else:
         commands = [f"git {'|'.join(sorted(GIT_SUBCOMMANDS))} with plain display options, from this repo's folder",
+                    "searches inside this repo, the pattern in quotes: grep -rn '<pattern>' <folder>, git grep -n "
+                    "'<pattern>', git ls-files '<pattern>', git log -G '<pattern>', ls <folder>",
                     f"gh issue view N [--comments | --json {','.join(sorted(SAFE_ISSUE_FIELDS))}]"]
         if role in LISTS_ISSUES:
             commands.append(f"gh issue list [--state, --label, --limit, --json {','.join(sorted(SAFE_LIST_FIELDS))}]")
@@ -379,12 +406,72 @@ def git_option_ok(word):
 def read_only_git_ok(words, subcommands=GIT_SUBCOMMANDS, extra_flags=()):
     if len(words) < 2 or words[0] != "git" or words[1] not in subcommands:
         return False
-    for word in words[2:]:
+    rest = iter(words[2:])
+    for word in rest:
         if word == "--":
             return True  # everything after "--" is a file path, not an option
-        if word.startswith("-") and word not in extra_flags and not git_option_ok(word):
+        if word.startswith(GIT_TEXT_SEARCHES) and words[1] in ("log", "diff", "show"):
+            if len(word) == 2 and next(rest, "-").startswith("-"):
+                return False
+        elif word.startswith("-") and word not in extra_flags and not git_option_ok(word):
             return False
     return True
+
+
+def grep_ok(words, project):
+    """grep or git grep (the words after it): safe options, one pattern, and
+    nothing outside the repo."""
+    pattern, paths, options = False, [], True
+    rest = iter(words)
+    for word in rest:
+        if options and word == "--":
+            options = False
+        elif options and word.startswith("-") and word != "-":
+            name, equals, _ = word.partition("=")
+            number, text = SEARCH_NUMBERS.fullmatch(word), SEARCH_PATTERN.fullmatch(word)
+            if number:
+                if not number.group(1) and not next(rest, "").isdigit():
+                    return False
+            elif text:
+                if not text.group(1) and next(rest, None) is None:
+                    return False
+                pattern = True
+            elif not (SEARCH_FLAGS.fullmatch(word) or re.fullmatch(r"-\d+", word) or word in SEARCH_LONG
+                      or (equals and name in SEARCH_LONG_VALUES)):
+                return False
+        else:
+            paths.append(word)
+    if not pattern:
+        if not paths:
+            return False
+        paths = paths[1:]  # the first plain word is the pattern
+    return all(in_repo(p, project) for p in paths)
+
+
+def ls_ok(words, flag_ok, project):
+    options = True
+    for word in words:
+        if options and word == "--":
+            options = False
+        elif options and word.startswith("-"):
+            if not flag_ok(word):
+                return False
+        elif not in_repo(word, project):
+            return False
+    return True
+
+
+def search_ok(words, project):
+    """ls, grep, git grep or git ls-files, inside the repo."""
+    if words[:1] == ["ls"]:
+        return ls_ok(words[1:], LS_FLAGS.fullmatch, project)
+    if words[:1] == ["grep"]:
+        return grep_ok(words[1:], project)
+    if words[:2] == ["git", "grep"]:
+        return grep_ok(words[2:], project)
+    if words[:2] == ["git", "ls-files"]:
+        return ls_ok(words[2:], LS_FILES_FLAGS.__contains__, project)
+    return False
 
 
 def peek_ok(words):
@@ -460,10 +547,10 @@ def check_checker_bash(role, command, project):
     words = check_plain(role, command, project)
     if "rewrites" in shell_parts(command):
         refuse_for(role, project, "no $ variables, braces, wildcards, ~ or backslashes outside quotes. Put a "
-                   "search pattern in single quotes: git log -5 --grep='a.*b'.")
+                   "search pattern in single quotes: grep -rn 'a.*b' docs.")
     if role in RUNS_TESTS and any(re.fullmatch(p, command) for p in RUN_TESTS):
         return
-    if read_only_git_ok(words) or peek_ok(words) or issue_view_ok(words):
+    if read_only_git_ok(words) or search_ok(words, project) or peek_ok(words) or issue_view_ok(words):
         return
     if role in LISTS_ISSUES and issue_list_ok(words):
         return
@@ -504,6 +591,10 @@ def check_bash(role, command, project):
 def inside(target, area, project):
     folder = os.path.realpath(os.path.join(project, area))
     return os.path.commonpath([folder, target]) == folder
+
+
+def in_repo(path, project):
+    return inside(os.path.realpath(os.path.join(project, path)), ".", project)
 
 
 def in_scratchpad(target):

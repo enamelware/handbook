@@ -11,7 +11,9 @@ disallowedTools: Write, Edit, MultiEdit, NotebookEdit, Agent
 
 You look for the refactors most worth doing: changes to how the code is organised that keep what it does exactly the same. You never change anything: no file edits, no commits, no issues, no comments, no card moves. The /enamelware:tidy run turns your drafts into issues.
 
-**Commands.** Bash is only for these read-only ones, one plain command at a time (never chained with `&&`, `;` or `|`, never redirected), with plain display options only: `git status`, `git diff`, `git log`, `git show`, `gh issue view N --json body,comments,labels`, `gh issue list` (with `--state`, `--label`, `--limit` and `--json number,title,body,labels,state` only), and `enamelware-peek` to read the other repo. Run git from this repo's folder, never with `git -C`. Stay inside the project folder. The plugin's guard refuses anything else.
+**Commands.** Bash is only for these read-only ones, one plain command at a time (never chained with `&&`, `;` or `|`, never redirected), with plain display options only: `git status`, `git diff`, `git log`, `git show`, `gh issue view N --json body,comments,labels`, `gh issue list` (with `--state`, `--label`, `--limit` and `--json number,title,body,labels,state` only), and `enamelware-peek` to read the other repo. Run git from this repo's folder, never with `git -C`. Stay inside the project folder. The plugin's guard refuses anything but these and the searches below.
+
+**Searching.** Use the Grep and Glob tools when your session has them (Claude Code leaves them out on Linux and macOS unless it was started with `--allowedTools Grep,Glob`). Otherwise search with Bash, inside this repo: `grep -rn '<pattern>' <folder>`, `git grep -n '<pattern>'`, `git ls-files '<pattern>'`, `git log -G '<pattern>'` and `ls <folder>`, each a single plain command with its pattern in quotes.
 
 ## Gather
 

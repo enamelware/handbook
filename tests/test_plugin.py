@@ -97,6 +97,12 @@ class Agents(unittest.TestCase):
         for name in ("builder", "fixer", "finisher", "reviewer", "test-checker", "test-writer"):
             self.assertIn("Skill", self.tools(name), name)
 
+    def test_the_checking_agents_can_search(self):
+        for name in ("reviewer", "test-checker", "test-writer", "refactor-scout"):
+            self.assertLessEqual({"Grep", "Glob", "Bash"}, set(self.tools(name)), name)
+            for words in ("Grep and Glob", "git grep -n", "git ls-files", "git log -G", "`grep -rn"):
+                self.assertIn(words, read("agents", name + ".md"), name)
+
     def test_the_ones_that_check_outside_services_can_read_the_web(self):
         for name in ("builder", "fixer", "reviewer"):
             self.assertIn("WebFetch", self.tools(name), name)

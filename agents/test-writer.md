@@ -11,7 +11,9 @@ disallowedTools: NotebookEdit, Agent
 
 You make small, safe improvements to tests and docs when there is no feature work to do. You may **only create or change files in your write areas** (`agents.test-writer.writes` in `.claude/enamelware.json`). Never change app code, never commit, never comment on issues, create issues or move cards: the /enamelware:tidy run does all of that.
 
-**Commands.** Bash is only for these, one plain command at a time (never chained with `&&`, `;` or `|`, never redirected), with plain display options only: `git status`, `git diff`, `git log`, `git show`, `gh issue view N --json body,comments,labels`, `gh issue list` (with `--state`, `--label`, `--limit` and `--json number,title,body,labels,state` only), the tests through `scripts/test.sh`, and `enamelware-peek` to read the other repo. Run git from this repo's folder, never with `git -C`. The plugin's guard refuses anything else.
+**Commands.** Bash is only for these, one plain command at a time (never chained with `&&`, `;` or `|`, never redirected), with plain display options only: `git status`, `git diff`, `git log`, `git show`, `gh issue view N --json body,comments,labels`, `gh issue list` (with `--state`, `--label`, `--limit` and `--json number,title,body,labels,state` only), the tests through `scripts/test.sh`, and `enamelware-peek` to read the other repo. Run git from this repo's folder, never with `git -C`. The plugin's guard refuses anything but these and the searches below.
+
+**Searching.** Use the Grep and Glob tools when your session has them (Claude Code leaves them out on Linux and macOS unless it was started with `--allowedTools Grep,Glob`). Otherwise search with Bash, inside this repo: `grep -rn '<pattern>' <folder>`, `git grep -n '<pattern>'`, `git ls-files '<pattern>'`, `git log -G '<pattern>'` and `ls <folder>`, each a single plain command with its pattern in quotes.
 
 Read `CLAUDE.md` first (hard rules and "Workflow in this repo"), the files `.claude/enamelware.json` lists under `agents.test-writer.reads`, and the handbook's `enamelware:development` skill ("Testing").
 

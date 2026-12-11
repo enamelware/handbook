@@ -11,7 +11,7 @@ How work moves through the workflow is in [skills/operations](../skills/operatio
 | The commands | `commands/` | /enamelware:draft, /enamelware:next, /enamelware:tidy |
 | The workflow, split by role | `workflow/` | Read by /enamelware:next and its helpers, each only the part it needs |
 | The helper agents | `agents/` | enamelware:builder, enamelware:fixer and enamelware:finisher, which change a branch; enamelware:reviewer, enamelware:test-checker, enamelware:test-writer and enamelware:refactor-scout, which check it or do idle work |
-| The agent guard | `hooks/` | Before every Bash, Write and Edit call: keeps every helper agent to one plain command at a time (no `git -C`, nothing chained, nothing that prints the environment) and to its own write areas, telling it what it may do instead; and asks first before a push that names its target with a colon |
+| The agent guard | `hooks/` | Before every Bash, Write and Edit call: keeps every helper agent to one plain command at a time (no `git -C`, nothing chained, nothing that prints the environment) and to its own write areas, lets the checking agents search the code (ls, grep, git grep, git ls-files, git log -G), and tells a refused one what it may do instead; and asks first before a push that names its target with a colon |
 | The scripts | `bin/` | enamelware-board, enamelware-after-release, enamelware-branch-done, enamelware-check, enamelware-restack, enamelware-forget-note, enamelware-peek, by these names, from any repo |
 
 ## What each repo keeps
@@ -168,6 +168,10 @@ Short, for what can't be a setting. The helpers read it as part of the repo's ru
 - Anything the builder must do after a change (for example regenerate pages), if it isn't in CLAUDE.md already.
 
 The rest of CLAUDE.md stays as it is: the repo's hard rules, its design rules, its public-writing rules.
+
+## Grep and Glob
+
+Claude Code on Linux and macOS leaves its Grep and Glob tools out of any session or helper that has Bash, even when an agent's own list names them. To give them to the helpers, start the session with `claude --allowedTools Grep,Glob` (a rule in `.claude/settings.json` doesn't do it). Without it, the helpers search with plain `grep`, `git grep` and `git ls-files` commands, which the guard allows. Source: [Claude Code's tools reference](https://code.claude.com/docs/en/tools-reference#glob-tool-behavior), checked on 11 December 2026.
 
 ## Trying v2 before it's published
 
