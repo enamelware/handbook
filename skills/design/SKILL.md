@@ -26,7 +26,7 @@ Enamelware has one Penpot team, "Enamelware", with a project per product.
 | --- | --- | --- |
 | "Enamel - Design System" | Enamel's tokens and components. No full app screens, unless one is asked for as a usage example | Public: a View mode link, and a .penpot export attached to each Enamel release |
 | "Enamel - Explorations" | New components being tried | Private |
-| One per app, named just the app's name (Kettle Video's is "Kettle Video - App" today) | The app's screens, one page per feature or flow, plus its brand and Steam artwork pages | Private |
+| One per app, such as "Kettle Video - App" | The app's screens, one page per feature or flow, plus its brand and Steam artwork pages | Private |
 
 - **Boards are named "Screen / State".** Only a board whose name ends in [Ready] may be snapshotted into an issue.
 - **The repo is the truth for the design system.** Its Penpot file is updated from the repo after each release, with every difference flagged.

@@ -25,7 +25,7 @@ In "How we work", these lines move into the plugin or the settings file and are 
 - "Decisions follow the handbook's three levels … add the `decided` label …" (now in the plugin's workflow).
 - "An extra hard stop here: …" and "Files behind the handbook's size limits …" (now in the section above).
 - "#N failed: …" (now in the section above).
-- "**Designs** live in … private Penpot file "Kettle Video" …" (now the handbook's design skill, /enamelware:draft's "Designs" and the section above).
+- "**Designs** live in … private Penpot file …" (the file is "Kettle Video - App"; now the handbook's design skill, /enamelware:draft's "Designs" and the section above).
 - "Delete your own memory notes with `scripts/forget-note.sh`, never rm." (now `enamelware-forget-note`, in the plugin's workflow).
 
 Changed, elsewhere in the file:
