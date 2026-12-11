@@ -1,11 +1,11 @@
 {
   "name": "enamelware",
-  "version": "1.2.0",
+  "version": "2.0.0",
   "description": "How Enamelware works: the principles, standards, workflow and sources every Enamelware repo follows.",
   "author": {
     "name": "Enamelware"
   },
   "homepage": "https://github.com/enamelware/handbook",
   "repository": "https://github.com/enamelware/handbook",
-  "license": "CC-BY-4.0"
+  "license": "CC-BY-4.0 AND MIT"
 }

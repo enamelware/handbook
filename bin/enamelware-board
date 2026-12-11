@@ -1,0 +1,483 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Mario Carabotta
+#
+# The one way the workflow changes the board, progress comments and pull
+# requests, so one narrow permission rule covers them. It only ever reads,
+# moves, labels or closes cards whose issue belongs to this repo, and only
+# opens, merges or retargets this repo's pull requests from issue branches.
+# The two exceptions are "gap", which files an issue in the design system's
+# repo, and "candidate", which files one in the handbook's.
+# The repo and the board come from .claude/enamelware.json ("repo", "board").
+# The board can be shared with other repos: their cards, and draft cards with
+# no issue behind them, are never listed or touched.
+#
+#   enamelware-board list                     this repo's cards: number, status, labels, title
+#   enamelware-board add N                    put issue N on the board (no-op if there)
+#   enamelware-board status N "Ready for dev" move issue N's card to that column
+#   enamelware-board label N add|remove NAME  add or remove a label on issue N
+#   enamelware-board progress N               print issue N's progress comment
+#   enamelware-board progress N FILE          create or update it from FILE
+#   enamelware-board merged N COMMIT          for a merged issue with no progress comment (built
+#                                             outside /enamelware:next): post a short "Merged"
+#                                             comment, once; with one, only says so
+#   enamelware-board gap N TITLE FILE         issue N needs something the design system lacks: file
+#                                             one issue for it in the design system's repo
+#                                             (settings: "designSystem.repo"), in Drafted,
+#                                             labelled "gap", FILE as its text; link the two and
+#                                             label N "needs enamel". Reuses an open gap issue of
+#                                             the same title
+#   enamelware-board candidate N RULE FILE    issue N found a rule that may belong in the handbook:
+#                                             file "Handbook candidate: RULE" in the handbook's
+#                                             repo, labelled "candidate", FILE as its text; link
+#                                             the two and label N "handbook candidate". Reuses one
+#                                             of the same title, closed ones included
+#   enamelware-board prs                      open pull requests: number, branch, base, issues,
+#                                             and "merge" or what it waits for
+#   enamelware-board pr N                     the line of "prs" for issue N's pull request
+#   enamelware-board pr-open BASE N [M ...] [--note FILE]
+#                                             open the pull request from issue-N into BASE
+#                                             (main or issue-K), titled like issue N, its
+#                                             description "Refs #N" (and each bundled #M),
+#                                             then FILE's text, then the repo's line on how
+#                                             to try the branch; prints the one already open
+#   enamelware-board pr-merge P FILE          squash-merge pull request P into main, FILE's
+#                                             first line ("Refs #N: summary") as the commit
+#                                             and the rest as its body; only when every card
+#                                             it refers to is in Done and GitHub's branch is
+#                                             the local one; then retarget the ones built on it
+#   enamelware-board pr-retarget issue-N      point the open pull requests built on issue-N
+#                                             at main, once issue-N's own pull request is merged
+#   enamelware-board close-done               close every open issue whose card is in Done,
+#                                             unless a pull request for it is still open
+#
+# A pull request names its issues with lines "Refs #N" (never "Closes", so
+# only the merge step closes issues). It is ready to merge when it goes into
+# main and every card it refers to is in Done; one built on another issue's
+# branch waits until that one is merged, and one whose issue is labelled
+# "restack" waits until its branch is moved onto main (enamelware-restack).
+#
+# A progress comment starts with the line <!-- enamelware-progress -->; FILE must
+# start with it too. There is only ever one per issue: it is edited in place.
+# Comments from before v2 start with <!-- kettle-progress --> instead: they are
+# read and edited the same way, and get the new line the next time they change.
+
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../lib/enamelware.sh"
+
+MARKER="<!-- enamelware-progress -->"
+OLD_MARKER="<!-- kettle-progress -->"
+HANDBOOK="enamelware/handbook"
+
+REPO="$(need repo)"
+OWNER="$(need board.owner)"
+NUMBER="$(need board.projectNumber)"
+
+issue_number() {
+    [[ "$1" =~ ^[0-9]+$ ]] || fail "not an issue number: $1"
+}
+
+# Up to 1,000 cards: a shared board fills up with every repo's issues.
+items_json() {
+    gh project item-list "$NUMBER" --owner "$OWNER" --format json --limit 1000
+}
+
+# The card ID of issue N on the board (only cards from this repo). A card
+# just added can be missing from the board's list for a minute or more, so
+# when the list doesn't have it, the issue itself is asked, which knows its
+# cards at once.
+item_id() {
+    items_json | python3 -c '
+import json, sys
+number, repo = int(sys.argv[1]), sys.argv[2]
+for item in json.load(sys.stdin)["items"]:
+    content = item.get("content") or {}
+    if content.get("number") == number and content.get("repository") == repo:
+        print(item["id"])
+        sys.exit(0)
+sys.exit(1)
+' "$1" "$REPO" || card_from_issue "$1" || fail "issue #$1 is not on the board"
+}
+
+# The card ID of issue N, asked of this repo's issue N: of the boards it is
+# on, only this repo's board (number and account from the settings) counts.
+card_from_issue() {
+    gh api graphql -F owner="${REPO%%/*}" -F name="${REPO#*/}" -F number="$1" -f query='
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) {
+      projectItems(first: 100) {
+        nodes { id project { number owner { ... on User { login } ... on Organization { login } } } }
+      }
+    }
+  }
+}' 2>/dev/null | python3 -c '
+import json, sys
+number, owner = int(sys.argv[1]), sys.argv[2]
+try:
+    reply = json.load(sys.stdin)
+except ValueError:
+    sys.exit(1)  # no reply, for example when offline
+issue = ((reply.get("data") or {}).get("repository") or {}).get("issue") or {}
+for card in (issue.get("projectItems") or {}).get("nodes") or []:
+    project = card.get("project") or {}
+    if project.get("number") == number and (project.get("owner") or {}).get("login") == owner:
+        print(card["id"])
+        sys.exit(0)
+sys.exit(1)
+' "$NUMBER" "$OWNER"
+}
+
+# Makes sure repo $1 has label $2 (gh fails when it is already there).
+ensure_label() {
+    gh label create "$2" --repo "$1" --description "$3" >/dev/null 2>&1 || true
+}
+
+# The number of repo $1's issue labelled $2 titled $3, if there is one in state $4.
+issue_titled() {
+    gh issue list --repo "$1" --label "$2" --state "$4" --limit 500 --json number,title | python3 -c '
+import json, sys
+for issue in json.load(sys.stdin):
+    if issue["title"].strip().lower() == sys.argv[1].strip().lower():
+        print(issue["number"])
+        break
+' "$3"
+}
+
+# Files an issue in repo $1: label $2, title $3, text from file $4 and a link
+# to this repo's issue $5. Prints its number.
+file_issue() {
+    local text url
+    text="$(cat "$4")
+
+Found by $REPO#$5."
+    url="$(gh issue create --repo "$1" --title "$3" --label "$2" --body "$text")" || return 1
+    [[ "$url" =~ /issues/([0-9]+)$ ]] || fail "couldn't read the new issue's number: $url"
+    echo "${BASH_REMATCH[1]}"
+}
+
+# Comments $2 on this repo's issue $1, unless a comment already starts with it.
+comment_once() {
+    [ -n "$(comment_id "$1" "$2")" ] || gh issue comment "$1" --repo "$REPO" --body "$2" >/dev/null
+}
+
+# This repo's pull requests in one state, as JSON.
+prs_json() {
+    gh pr list --repo "$REPO" --state "$1" --limit 200 \
+        --json number,headRefName,baseRefName,body,title,isCrossRepository
+}
+
+# One line per open pull request from an issue branch: number, branch, base,
+# the issues it refers to, and "merge" or what it waits for. Reads the
+# board's cards from file $1 and the open pull requests from file $2.
+pr_table() {
+    python3 -c '
+import json, re, sys
+repo = sys.argv[3]
+status, restack = {}, set()
+for item in json.load(open(sys.argv[1]))["items"]:
+    content = item.get("content") or {}
+    if content.get("repository") == repo and content.get("number"):
+        status[content["number"]] = item.get("status")
+        if "restack" in (item.get("labels") or []):
+            restack.add(content["number"])
+for pr in json.load(open(sys.argv[2])):
+    head, base = pr.get("headRefName") or "", pr.get("baseRefName") or ""
+    if not re.fullmatch(r"issue-[0-9]+", head) or pr.get("isCrossRepository"):
+        continue  # not made by the workflow: never touched from here
+    issues = [int(n) for n in re.findall(r"(?mi)^\s*refs\s+#([0-9]+)\s*$", pr.get("body") or "")]
+    issues = list(dict.fromkeys(issues)) or [int(head.split("-")[1])]
+    if base != "main":
+        verdict = "waits for " + ("#" + base.split("-")[1] if re.fullmatch(r"issue-[0-9]+", base) else base)
+    elif restack.intersection(issues):
+        verdict = "waits: " + ", ".join("#%d restack onto main" % n for n in issues if n in restack)
+    else:
+        waiting = [n for n in issues if status.get(n) != "Done"]
+        verdict = "merge" if not waiting else "waits: " + ", ".join(
+            "#%d %s" % (n, status.get(n) or "not on the board") for n in waiting)
+    print(pr["number"], head, base, ",".join("#%d" % n for n in issues), verdict, sep="\t")
+' "$1" "$2" "$REPO"
+}
+
+# The board's cards and the open pull requests, in two temporary files.
+snapshot() {
+    CARDS="$(mktemp)"; OPEN="$(mktemp)"
+    trap 'rm -f "$CARDS" "$OPEN"' EXIT
+    items_json > "$CARDS"
+    prs_json open > "$OPEN"
+}
+
+# The first of issue $1's comments that starts with $2 (or $3).
+comment_id() {
+    gh api "repos/$REPO/issues/$1/comments" --paginate \
+        --jq ".[] | select(.body | startswith(\"$2\") or startswith(\"${3:-$2}\")) | .id" | head -n 1
+}
+
+progress_comment_id() {
+    comment_id "$1" "$MARKER" "$OLD_MARKER"
+}
+
+case "${1:-}" in
+    list)
+        [ "$#" -eq 1 ] || fail "usage: enamelware-board list"
+        items_json | python3 -c '
+import json, sys
+repo = sys.argv[1]
+for item in json.load(sys.stdin)["items"]:
+    content = item.get("content") or {}
+    if content.get("repository") != repo or not content.get("number"):
+        continue  # a card of another repo, or a draft card: never listed or touched from here
+    labels = ",".join(item.get("labels") or [])
+    print(content.get("number"), item.get("status"), labels, item.get("title"), sep="\t")
+' "$REPO"
+        ;;
+    add)
+        [ "$#" -eq 2 ] || fail "usage: enamelware-board add N"
+        issue_number "$2"
+        gh project item-add "$NUMBER" --owner "$OWNER" \
+            --url "https://github.com/$REPO/issues/$2" >/dev/null
+        echo "#$2 is on the board"
+        ;;
+    status)
+        [ "$#" -eq 3 ] || fail 'usage: enamelware-board status N "Column name"'
+        issue_number "$2"
+        option="$(setting "board.statusOptions.$3")" || fail "no column called \"$3\""
+        item="$(item_id "$2")"
+        gh project item-edit --project-id "$(need board.projectId)" --id "$item" \
+            --field-id "$(need board.statusFieldId)" --single-select-option-id "$option" >/dev/null
+        echo "#$2 moved to $3"
+        ;;
+    label)
+        [ "$#" -eq 4 ] || fail "usage: enamelware-board label N add|remove NAME"
+        issue_number "$2"
+        [[ "$4" =~ ^[A-Za-z0-9:_.\ -]+$ ]] || fail "not a label name: $4"
+        case "$3" in
+            add) gh issue edit "$2" --repo "$REPO" --add-label "$4" >/dev/null ;;
+            remove) gh issue edit "$2" --repo "$REPO" --remove-label "$4" >/dev/null ;;
+            *) fail "label: say add or remove" ;;
+        esac
+        echo "#$2 label $3: $4"
+        ;;
+    progress)
+        [ "$#" -eq 2 ] || [ "$#" -eq 3 ] || fail "usage: enamelware-board progress N [FILE]"
+        issue_number "$2"
+        id="$(progress_comment_id "$2")"
+        if [ "$#" -eq 2 ]; then
+            [ -n "$id" ] || fail "issue #$2 has no progress comment yet"
+            gh api "repos/$REPO/issues/comments/$id" --jq .body
+            exit 0
+        fi
+        [ -f "$3" ] || fail "no such file: $3"
+        first="$(head -n 1 "$3")"
+        [ "$first" = "$MARKER" ] || [ "$first" = "$OLD_MARKER" ] || fail "the file must start with $MARKER"
+        body="$(mktemp)"
+        trap 'rm -f "$body"' EXIT
+        { echo "$MARKER"; tail -n +2 "$3"; } > "$body"
+        if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$body" --jq .html_url
+        else
+            gh issue comment "$2" --repo "$REPO" --body-file "$body"
+        fi
+        ;;
+    merged)
+        [ "$#" -eq 3 ] || fail "usage: enamelware-board merged N COMMIT"
+        issue_number "$2"
+        [[ "$3" =~ ^[0-9a-f]{7,40}$ ]] || fail "not a commit: $3"
+        if [ -n "$(progress_comment_id "$2")" ]; then
+            echo "#$2 has a progress comment: update that one"
+        elif [ -n "$(comment_id "$2" "**Merged**")" ]; then
+            echo "#$2 already has a Merged comment"
+        else
+            gh issue comment "$2" --repo "$REPO" --body "**Merged**
+
+Merged into main as $3." >/dev/null
+            echo "#$2 Merged comment posted"
+        fi
+        ;;
+    gap)
+        [ "$#" -eq 4 ] || fail "usage: enamelware-board gap N TITLE FILE"
+        issue_number "$2"
+        [ -n "$3" ] || fail "the gap needs a title"
+        [ -f "$4" ] || fail "no such file: $4"
+        system="$(need designSystem.repo)"
+        [ "$system" != "$REPO" ] || fail "this repo is the design system: write an ordinary issue here instead"
+        ensure_label "$system" gap "Something an app needs that the design system lacks"
+        gap="$(issue_titled "$system" gap "$3" open)"
+        if [ -n "$gap" ]; then
+            found="already filed as"
+        else
+            gap="$(file_issue "$system" gap "$3" "$4" "$2")" || fail "couldn't file the gap in $system"
+            found="filed as"
+        fi
+        card="$(gh project item-add "$NUMBER" --owner "$OWNER" --url "https://github.com/$system/issues/$gap" --format json --jq .id)"
+        column="$(items_json | python3 -c '
+import json, sys
+for item in json.load(sys.stdin)["items"]:
+    content = item.get("content") or {}
+    if content.get("repository") == sys.argv[1] and content.get("number") == int(sys.argv[2]):
+        print(item.get("status") or "")
+' "$system" "$gap")"
+        # A gap already on its way keeps its column.
+        if [ -z "$column" ]; then
+            gh project item-edit --project-id "$(need board.projectId)" --id "$card" \
+                --field-id "$(need board.statusFieldId)" \
+                --single-select-option-id "$(need "board.statusOptions.Drafted")" >/dev/null
+        fi
+        ensure_label "$REPO" "needs enamel" "Waits for something missing from the design system"
+        gh issue edit "$2" --repo "$REPO" --add-label "needs enamel" >/dev/null
+        comment_once "$2" "Needs $system#$gap first: something the design system lacks."
+        echo "gap $found $system#$gap; #$2 waits for it (needs enamel)"
+        ;;
+    candidate)
+        [ "$#" -eq 4 ] || fail "usage: enamelware-board candidate N RULE FILE"
+        issue_number "$2"
+        [ -n "$3" ] || fail "say the rule"
+        [ -f "$4" ] || fail "no such file: $4"
+        ensure_label "$HANDBOOK" candidate "A rule a repo found that may belong in the handbook"
+        rule="$(issue_titled "$HANDBOOK" candidate "Handbook candidate: $3" all)"
+        if [ -n "$rule" ]; then
+            found="already filed as"
+        else
+            rule="$(file_issue "$HANDBOOK" candidate "Handbook candidate: $3" "$4" "$2")" \
+                || fail "couldn't file the candidate in $HANDBOOK"
+            found="filed as"
+        fi
+        ensure_label "$REPO" "handbook candidate" "Found a rule that may belong in the handbook"
+        gh issue edit "$2" --repo "$REPO" --add-label "handbook candidate" >/dev/null
+        comment_once "$2" "Handbook candidate: $HANDBOOK#$rule."
+        echo "candidate $found $HANDBOOK#$rule; mark the rule in CLAUDE.md: (handbook candidate, handbook#$rule)"
+        ;;
+    prs)
+        [ "$#" -eq 1 ] || fail "usage: enamelware-board prs"
+        snapshot
+        pr_table "$CARDS" "$OPEN"
+        ;;
+    pr)
+        [ "$#" -eq 2 ] || fail "usage: enamelware-board pr N"
+        issue_number "$2"
+        snapshot
+        pr_table "$CARDS" "$OPEN" | awk -F'\t' -v b="issue-$2" -v n="#$2" '
+            { split($4, refs, ","); hit = ($2 == b); for (i in refs) if (refs[i] == n) hit = 1 }
+            hit { print; exit }'
+        ;;
+    pr-open)
+        [ "$#" -ge 3 ] || fail "usage: enamelware-board pr-open BASE N [M ...] [--note FILE]"
+        base="$2"
+        [[ "$base" == main || "$base" =~ ^issue-[0-9]+$ ]] || fail "base must be main or an issue branch: $base"
+        shift 2
+        issues=(); note=""
+        while [ "$#" -gt 0 ]; do
+            if [ "$1" = "--note" ]; then
+                [ "$#" -ge 2 ] || fail "--note needs a file"
+                note="$2"; shift 2
+            else
+                issue_number "$1"; issues+=("$1"); shift
+            fi
+        done
+        [ "${#issues[@]}" -ge 1 ] || fail "usage: enamelware-board pr-open BASE N [M ...] [--note FILE]"
+        head="issue-${issues[0]}"
+        [ "$base" != "$head" ] || fail "a branch can't go into itself"
+        if [ -n "$note" ]; then
+            [ -f "$note" ] || fail "no such file: $note"
+            ! grep -qiE "\b(close[sd]?|fix(e[sd])?|resolve[sd]?) #[0-9]+" "$note" \
+                || fail "the note must not close an issue (only the merge step does)"
+        fi
+        existing="$(gh pr list --repo "$REPO" --state open --head "$head" --json url --jq '.[0].url')"
+        if [ -n "$existing" ]; then
+            echo "$existing (already open)"
+            exit 0
+        fi
+        title="$(gh issue view "${issues[0]}" --repo "$REPO" --json title --jq .title)"
+        body="$(printf 'Refs #%s\n' "${issues[@]}")"
+        [ -z "$note" ] || body="$body
+
+$(cat "$note")"
+        if try="$(setting tryBranch.pullRequestLine)"; then
+            body="$body
+
+${try//\{branch\}/$head}"
+        fi
+        gh pr create --repo "$REPO" --head "$head" --base "$base" --title "$title" --body "$body"
+        ;;
+    pr-merge)
+        [ "$#" -eq 3 ] || fail "usage: enamelware-board pr-merge P FILE"
+        issue_number "$2"
+        [ -f "$3" ] || fail "no such file: $3"
+        subject="$(head -n 1 "$3")"
+        [[ "$subject" =~ ^Refs\ \#[0-9]+.*:\ .+ ]] || fail "the first line must be \"Refs #N: <summary>\": $subject"
+        snapshot
+        row="$(pr_table "$CARDS" "$OPEN" | awk -F'\t' -v p="$2" '$1 == p')"
+        [ -n "$row" ] || fail "#$2 is not an open pull request from an issue branch in this repo"
+        verdict="$(printf '%s' "$row" | cut -f5)"
+        [ "$verdict" = merge ] || fail "pull request #$2 is not ready to merge: $verdict"
+        head="$(printf '%s' "$row" | cut -f2)"
+        git fetch --quiet origin
+        tip="$(git rev-parse --verify --quiet "refs/heads/$head")" || fail "no local branch $head"
+        [ "$tip" = "$(git rev-parse --verify --quiet "refs/remotes/origin/$head")" ] \
+            || fail "$head on GitHub differs from the local branch; push it first"
+        gh pr merge "$2" --repo "$REPO" --squash --match-head-commit "$tip" \
+            --subject "$subject" --body "$(tail -n +2 "$3" | sed '/./,$!d')" >/dev/null
+        echo "pull request #$2 merged into main as: $subject"
+        "$0" pr-retarget "$head"
+        ;;
+    pr-retarget)
+        [ "$#" -eq 2 ] || fail "usage: enamelware-board pr-retarget issue-N"
+        [[ "$2" =~ ^issue-[0-9]+$ ]] || fail "not an issue branch: $2"
+        merged="$(gh pr list --repo "$REPO" --state merged --head "$2" --json number --jq 'length')"
+        [ "${merged:-0}" -gt 0 ] || fail "$2 has no merged pull request yet"
+        moved=0
+        for p in $(gh pr list --repo "$REPO" --state open --base "$2" --json number --jq '.[].number'); do
+            gh pr edit "$p" --repo "$REPO" --base main >/dev/null
+            echo "pull request #$p now goes into main"
+            moved=$((moved + 1))
+        done
+        echo "pr-retarget: $moved moved"
+        ;;
+    close-done)
+        [ "$#" -eq 1 ] || fail "usage: enamelware-board close-done"
+        snapshot
+        MERGED="$(mktemp)"
+        trap 'rm -f "$CARDS" "$OPEN" "$MERGED"' EXIT
+        prs_json merged > "$MERGED"
+        done_cards="$(python3 -c '
+import json, sys
+repo = sys.argv[2]
+for item in json.load(open(sys.argv[1]))["items"]:
+    content = item.get("content") or {}
+    if content.get("repository") == repo and content.get("number") and item.get("status") == "Done":
+        print(content["number"])
+' "$CARDS" "$REPO")"
+        closed=0
+        for n in $done_cards; do
+            [ "$(gh issue view "$n" --repo "$REPO" --json state --jq .state)" = "OPEN" ] || continue
+            waiting="$(pr_table "$CARDS" "$OPEN" | awk -F'\t' -v n="#$n" '{ split($4, refs, ","); for (i in refs) if (refs[i] == n) { print $1; exit } }')"
+            if [ -n "$waiting" ]; then
+                echo "#$n left open: its pull request #$waiting is not merged yet"
+                continue
+            fi
+            # The merged pull request that refers to it, if any (the usual case).
+            pr="$(python3 -c '
+import json, re, sys
+n = int(sys.argv[2])
+for pr in json.load(open(sys.argv[1])):
+    head = pr.get("headRefName") or ""
+    refs = [int(m) for m in re.findall(r"(?mi)^\s*refs\s+#([0-9]+)\s*$", pr.get("body") or "")]
+    if n in refs or head == "issue-%d" % n:
+        print(pr["number"])
+        break
+' "$MERGED" "$n")"
+            if [ -n "$pr" ]; then
+                comment="Merged into main by /enamelware:next, from pull request #$pr."
+            else
+                comment="Closed by /enamelware:next: its card is in Done but the issue was still open."
+            fi
+            gh issue close "$n" --repo "$REPO" --comment "$comment" >/dev/null
+            echo "#$n closed (its card is in Done)"
+            closed=$((closed + 1))
+        done
+        echo "close-done: $closed closed"
+        ;;
+    *)
+        fail "usage: enamelware-board list | add N | status N COLUMN | label N add|remove NAME | progress N [FILE] | merged N COMMIT | gap N TITLE FILE | candidate N RULE FILE | prs | pr N | pr-open BASE N [M ...] [--note FILE] | pr-merge P FILE | pr-retarget issue-N | close-done"
+        ;;
+esac

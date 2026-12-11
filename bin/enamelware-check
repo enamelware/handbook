@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Mario Carabotta
+#
+# Runs the repo's checks for the coordinator and prints only what it needs:
+# the exit code, a one-line summary and, when they fail, the failures. The
+# full output goes to a file in git's own folder, for the helper that fixes
+# what failed, so it never fills the session that runs the merge step.
+#
+#   enamelware-check                  the quick check (scripts/test.sh)
+#   enamelware-check NAME...          the quick check with check names
+#   enamelware-check full             the full check
+#
+# The arguments go to scripts/test.sh as they are, and its exit code is this
+# one's too.
+
+set -uo pipefail
+. "$(dirname "$(readlink -f "$0")")/../lib/enamelware.sh"
+
+[ -x scripts/test.sh ] || fail "no scripts/test.sh in this repo (see the handbook's docs/repo-setup.md)"
+log="$(git rev-parse --absolute-git-dir)/enamelware-check.log"
+
+scripts/test.sh "$@" > "$log" 2>&1 < /dev/null
+code=$?
+
+echo "exit code: $code"
+echo "summary: $(grep -v '^[[:space:]]*$' "$log" | tail -n 1 | cut -c1-200)"
+if [ "$code" -ne 0 ]; then
+    echo "failures:"
+    # The lines that name a failure, or the end of the output when none do.
+    named="$(grep -nE '(^|[^[:alnum:]])(FAIL|FAILED|ERROR|Error|error|Traceback|not ok)([^[:alnum:]]|$)' "$log" | cut -c1-200 | head -n 20)"
+    if [ -n "$named" ]; then printf '%s\n' "$named"; else tail -n 15 "$log" | cut -c1-200; fi
+    echo "full output, for the helper that fixes it: $log"
+fi
+exit "$code"

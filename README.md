@@ -14,7 +14,7 @@ This handbook is how Enamelware works: the principles, standards, workflow and s
 | --- | --- | --- | --- |
 | Kettle | A family of apps, each named Kettle plus its medium. Kettle Video, a controller-first player for local films and TV shows, is the first | GPL-3.0-or-later | One repo per app |
 | Enamel | The design system every Kettle app is styled with: tokens, components, motion, a style guide | MIT | [enamelware/enamel](https://github.com/enamelware/enamel) |
-| The handbook | How Enamelware works: principles, standards, workflow, sources | CC BY 4.0 | [enamelware/handbook](https://github.com/enamelware/handbook) |
+| The handbook | How Enamelware works: principles, standards, workflow, sources | CC BY 4.0 (text), MIT (code) | [enamelware/handbook](https://github.com/enamelware/handbook) |
 
 ## Which file to read
 
@@ -32,10 +32,20 @@ Read only what the task needs.
 
 ## Using it
 
-- **Claude Code:** install the handbook as a plugin with project scope. Each skill loads by itself when a task matches it.
+- **Claude Code:** install the handbook as a plugin with project scope: `claude plugin marketplace add enamelware/handbook`, then `claude plugin install enamelware@enamelware --scope project` in the repo's folder. Each skill loads by itself when a task matches it.
 - **Other AI tools:** the skills follow the open Agent Skills format. Start from this README and open the one file the task needs.
 - **People:** read this README, then the skill for what you're interested in.
 
+## What the plugin contains
+
+Since version 2, the plugin brings the workflow as well as the handbook, as one shared copy for every repo:
+
+- **The skills:** decisions, product, design, development and operations.
+- **The commands:** /enamelware:draft writes issues, /enamelware:next builds them, /enamelware:tidy does idle work.
+- **Behind them:** the helper agents, the guard that keeps them in bounds, and the workflow scripts.
+
+What each repo keeps, and how a new repo adopts the plugin: [docs/repo-setup.md](docs/repo-setup.md). What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+
 ## Licence
 
-The text of this handbook is licensed under [CC BY 4.0](LICENSE). Copyright Mario Carabotta.
+The text of this handbook (the skills and the docs) is licensed under [CC BY 4.0](LICENSE). The code in it (`bin/`, `lib/`, the hooks, the commands, the agents, the workflow and the tests) is licensed under the [MIT License](LICENSE-CODE), and each code file says so in its SPDX header. Copyright Mario Carabotta.

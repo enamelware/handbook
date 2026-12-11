@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Mario Carabotta
+#
+# Reads the other repo this one follows or serves (the settings file's
+# "otherRepo") without `git -C`, so one narrow permission rule covers it on
+# every device (`git -C` always asks, because it can point git at any folder).
+#
+#   enamelware-peek log --oneline -5
+#   enamelware-peek show v0.7.0:VERSION
+#   enamelware-peek tag --sort=-version:refname
+#
+# The other repo is found next to this one, in the folder the settings name
+# ("otherRepo.folder"). Only these git commands are run: log, show, status,
+# diff, tag (always listing), rev-parse and ls-files, never with a pager.
+# Options that write files, run other programs or read outside the repo are
+# refused, and nothing takes a lock on its index.
+
+set -euo pipefail
+. "$(dirname "$(readlink -f "$0")")/../lib/enamelware.sh"
+
+[ "$#" -ge 1 ] || fail "usage: enamelware-peek log|show|status|diff|tag|rev-parse|ls-files [ARGS...]"
+cmd="$1"
+shift
+
+case "$cmd" in
+    log|show|status|diff|tag|rev-parse|ls-files) ;;
+    *) fail "only log, show, status, diff, tag, rev-parse and ls-files are allowed, not: $cmd" ;;
+esac
+
+for word in "$@"; do
+    case "$word" in
+        # --output writes a file (git also accepts --out, --outp...);
+        # --ext-diff and --textconv run other programs; --no-index reads files
+        # outside the repo; -o/-O are spellings that write or read files.
+        --ou*|--ext*|--tex*|--no-in*|--exec*|--upload*|-o*|-O*)
+            fail "option $word is not allowed" ;;
+    esac
+done
+
+if [ "$cmd" = tag ]; then
+    for word in "$@"; do
+        case "$word" in
+            -d|--delete|-a|--annotate|-s|--sign|-u*|--local-user*|-f|--force|-m*|--message*|-F*|--file*|-e|--edit|--create-reflog)
+                fail "only lists tags: $word is not allowed" ;;
+        esac
+    done
+    set -- --list "$@"
+fi
+
+folder="$(setting otherRepo.folder)" || fail "this repo reads no other repo (no \"otherRepo\" in its settings)"
+[[ "$folder" =~ ^[A-Za-z0-9._-]+$ ]] && [ "$folder" != . ] && [ "$folder" != .. ] \
+    || fail "otherRepo.folder must be a plain folder name: $folder"
+other="$(dirname "$(cd "$ROOT" && pwd -P)")/$folder"
+if [ ! -d "$other/.git" ]; then
+    echo "$NAME: no $folder repo next to this one ($other)." >&2
+    url="$(setting otherRepo.repo)" && echo "Clone it there: git clone https://github.com/$url.git \"$other\"" >&2
+    exit 2
+fi
+
+extra=()
+case "$cmd" in
+    log|show|diff) extra=(--no-ext-diff --no-textconv) ;;
+esac
+
+GIT_OPTIONAL_LOCKS=0 exec git --no-pager --no-optional-locks -C "$other" "$cmd" "${extra[@]}" "$@"

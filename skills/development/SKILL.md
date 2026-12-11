@@ -11,12 +11,19 @@ These standards apply to every Enamelware repo. A repo's CLAUDE.md adds what's s
 
 - **Check platform facts, don't remember them.** SteamOS, SteamOS-like OSes and Steam hardware change quickly: check current official sources before relying on a fact about them, and name the device a measurement was taken on.
 - **Never invent or estimate a value.** List what wasn't found instead.
+- **Outside services are checked too.** Every call to one is compared with its own documentation or source before review, and the issue says which page. Public pages are read with the web-fetch tool, not curl.
+
+## Secrets
+
+- A token or password stays where the person put it: never in a repo, an issue, a chat, a log or a message, and nothing that prints the environment is ever run.
+- A tool that needs one says plainly when it isn't set, and is tested for what it does when things go wrong as well as when they work.
 
 ## Code and dependencies
 
 - Plain HTML, CSS and JavaScript as ES modules: no frameworks and no build step. Python uses the standard library.
 - Everything runs on x86 and ARM, so no compiled dependencies.
 - A new dependency is a hard stop ([skills/decisions](../decisions/SKILL.md)). Nothing gets installed on a device without asking.
+- **Apps use the design system from a pinned, tagged release** copied into their repo, never from its main. Moving to a new version is its own issue.
 - The core logic stays independent of the interface. Settings and data are plain JSON.
 - Every new file carries an SPDX licence header for its repo's licence.
 
@@ -30,12 +37,15 @@ Sources: [MDN Web Docs](https://developer.mozilla.org/), in particular [:focus-v
 
 ## Testing
 
-- **Claude Code runs every automated check.** A person is never asked to run commands; people only test by hand on devices.
+- **Claude Code runs every automated check.** A person is never asked to run commands; people only test by hand on devices. Two exceptions: trying a change that is itself a command or a tool, and one named command for a service only the person can sign in to.
+- **A test that needs a device names none:** "each test device", or one when one is enough.
 - **The builder writes the tests.** A test counts only if it would fail when the feature breaks.
 - **Pure logic is built test-first** from sample inputs.
 - **Judge a run by its exit code,** not by its last line of output.
 - **Never run the same check twice** on the same code.
 - **Refactors keep behaviour the same,** and never loosen or remove a test.
+- **Tests leave nothing behind:** they write only to temporary folders and clean up after themselves.
+- **Design snapshots are read before they're public.** One is committed only after every text on the board has been read and the image looked at. If anything could be real, rather than invented or from the sample library, stop and ask.
 - **Sample content is invented.** Test files, titles and names never come from anyone's real library.
 
 ## Git
