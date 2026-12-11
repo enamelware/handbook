@@ -61,6 +61,9 @@ class Shipped(unittest.TestCase):
         manifest = json.loads(read(".claude-plugin", "plugin.json"))
         self.assertEqual(manifest["version"], "2.0.0")
         self.assertEqual(manifest["license"], "CC-BY-4.0 AND MIT")
+        marketplace = json.loads(read(".claude-plugin", "marketplace.json"))
+        self.assertEqual(marketplace["version"], manifest["version"])
+        self.assertIn("## %s (" % manifest["version"], read("CHANGELOG.md"))
 
     def test_commands_and_agents(self):
         self.assertEqual(files("commands", ".md"), ["commands/draft.md", "commands/next.md", "commands/tidy.md"])

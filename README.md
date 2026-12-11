@@ -32,21 +32,19 @@ Read only what the task needs.
 
 ## Using it
 
-- **Claude Code:** install the handbook as a plugin with project scope. Each skill loads by itself when a task matches it.
+- **Claude Code:** install the handbook as a plugin with project scope: `claude plugin marketplace add enamelware/handbook`, then `claude plugin install enamelware@enamelware --scope project` in the repo's folder. Each skill loads by itself when a task matches it.
 - **Other AI tools:** the skills follow the open Agent Skills format. Start from this README and open the one file the task needs.
 - **People:** read this README, then the skill for what you're interested in.
 
 ## What the plugin contains
 
-Installed in a repo, the plugin brings the handbook and the workflow every Enamelware repo runs, as one shared copy:
+Since version 2, the plugin brings the workflow as well as the handbook, as one shared copy for every repo:
 
-- **The skills:** decisions, product, design, development and operations, each loading by itself when a task matches it.
-- **The commands:** /enamelware:draft, /enamelware:next and /enamelware:tidy ([skills/operations](skills/operations/SKILL.md), "Commands"), with the workflow they run split by role in `workflow/`, so each helper reads only its part.
-- **The helper agents:** builder, fixer, finisher, reviewer, test-checker, test-writer and refactor-scout.
-- **The agent guard:** a hook that keeps the helper agents to one plain command at a time and to their own write areas, and asks first before a push that names its target.
-- **The workflow scripts,** by stable names: enamelware-board, enamelware-after-release, enamelware-branch-done, enamelware-check, enamelware-restack, enamelware-forget-note and enamelware-peek.
+- **The skills:** decisions, product, design, development and operations.
+- **The commands:** /enamelware:draft writes issues, /enamelware:next builds them, /enamelware:tidy does idle work.
+- **Behind them:** the helper agents, the guard that keeps them in bounds, and the workflow scripts.
 
-What each repo keeps, and how a new repo adopts the plugin: [docs/repo-setup.md](docs/repo-setup.md).
+What each repo keeps, and how a new repo adopts the plugin: [docs/repo-setup.md](docs/repo-setup.md). What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 

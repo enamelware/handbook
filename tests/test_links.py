@@ -13,7 +13,7 @@ import unittest
 
 from tests.harness import ROOT
 
-PAGES = ["README.md"] + [
+PAGES = ["README.md", "CHANGELOG.md"] + [
     os.path.relpath(os.path.join(folder, name), ROOT)
     for base in ("docs", "skills")
     for folder, _, names in os.walk(os.path.join(ROOT, base))
