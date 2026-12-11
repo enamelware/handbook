@@ -49,7 +49,9 @@
     "versionFile": "VERSION",
     "changelog": "CHANGELOG.md",
     "tagMessage": "Enamel {version}, {date}",
-    "bumpWhen": "apps would notice the change: any token, component, rule or script change"
+    "bumpWhen": "apps would notice the change: any token, component, rule or script change",
+    "afterRelease": "",
+    "afterReleaseNote": "Empty for now. Enamel will add a command, as its own issue, that runs tools/penpot_export.py and attaches the export to the GitHub release."
   },
   "otherRepo": {
     "name": "Kettle Video",

@@ -56,7 +56,7 @@ READ_ONLY = [
 WORKFLOW = [
     "scripts/test.sh", "scripts/test.sh quick home_check", "scripts/test.sh full", "enamelware-board status 5 Building",
     "enamelware-board pr-open main 5 --note note.md", "enamelware-board pr-merge 12 message.md",
-    "enamelware-branch-done 5", "enamelware-check", "enamelware-check full", "enamelware-restack 6 5", "enamelware-forget-note old.md",
+    "enamelware-branch-done 5", "enamelware-check", "enamelware-check full", "enamelware-after-release 0.16.0", "enamelware-restack 6 5", "enamelware-forget-note old.md",
     "git switch -c issue-5", "git merge origin/issue-4", "git merge --no-ff --no-commit issue-5",
     "git push -u origin issue-5", "git push origin main", "git revert abc1234", "git ls-remote --tags origin v0.15.0",
 ]

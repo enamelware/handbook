@@ -12,7 +12,7 @@ How work moves through the workflow is in [skills/operations](../skills/operatio
 | The workflow, split by role | `workflow/` | Read by /enamelware:next and its helpers, each only the part it needs |
 | The helper agents | `agents/` | enamelware:builder, enamelware:fixer and enamelware:finisher, which change a branch; enamelware:reviewer, enamelware:test-checker, enamelware:test-writer and enamelware:refactor-scout, which check it or do idle work |
 | The agent guard | `hooks/` | Before every Bash, Write and Edit call: keeps every helper agent to one plain command at a time (no `git -C`, nothing chained, nothing that prints the environment) and to its own write areas, telling it what it may do instead; and asks first before a push that names its target with a colon |
-| The scripts | `bin/` | enamelware-board, enamelware-branch-done, enamelware-check, enamelware-restack, enamelware-forget-note, enamelware-peek, by these names, from any repo |
+| The scripts | `bin/` | enamelware-board, enamelware-after-release, enamelware-branch-done, enamelware-check, enamelware-restack, enamelware-forget-note, enamelware-peek, by these names, from any repo |
 
 ## What each repo keeps
 
@@ -53,7 +53,7 @@ The workflow needs the rules below. A repo adds its own (its build and run comma
     "Read(./**)", "Edit(./**)", "Read(~/.claude/plugins/**)",
     "Bash(scripts/test.sh)", "Bash(scripts/test.sh *)",
     "Bash(enamelware-board *)", "Bash(enamelware-branch-done *)", "Bash(enamelware-restack *)",
-    "Bash(enamelware-check)", "Bash(enamelware-check *)",
+    "Bash(enamelware-check)", "Bash(enamelware-check *)", "Bash(enamelware-after-release *)",
     "Bash(enamelware-forget-note *)", "Bash(enamelware-peek *)",
     "Bash(ls)", "Bash(date)", "Bash(date *)",
     "Bash(git status)", "Bash(git status *)", "Bash(git diff)", "Bash(git diff *)", "Bash(git log)",
@@ -138,7 +138,7 @@ One file holds everything about the workflow that differs between repos. It repl
 | `agents.<agent>.neverWrites` | Optional: folders or files left out of those areas (for example `vendor`) |
 | `research.sites` | The sites helpers may read without asking, each with its `WebFetch(domain:...)` rule ("Reading the web" above) |
 | `agents.refactor-scout.code` | The folders the scout reads for refactors |
-| `releases` | How releases happen. `{"by": "person", "guide": "<file>"}`: the person releases, the way the guide says, and the workflow never bumps or tags. `{"by": "merge-step", "versionFile", "changelog", "tagMessage", "bumpWhen"}`: the builder bumps the version when a change is one `bumpWhen` describes, and the merge step of the issue that finishes a version tags it, after the full check |
+| `releases` | How releases happen. `{"by": "person", "guide": "<file>"}`: the person releases, the way the guide says, and the workflow never bumps or tags. `{"by": "merge-step", "versionFile", "changelog", "tagMessage", "bumpWhen"}`: the builder bumps the version when a change is one `bumpWhen` describes, and the merge step of the issue that finishes a version tags it, after the full check. `releases.afterRelease` (optional, `merge-step` only) is a command the merge step then runs, once, with the version as its last argument; it is empty or left out when there is nothing to run. It is run as plain words, not through a shell, and a failure is reported without undoing the release |
 | `otherRepo` | Optional: the other repo this one reads with `enamelware-peek`. `name`, `repo`, `folder` (its folder next to this one), and `role`: `upstream` (this repo uses a pinned copy of it: `pinFile`; a dependency on it counts as built only once released) or `downstream` (it uses this repo: testing comments say what it must do). With `upstream`, `draftBringIn: true` makes /enamelware:next all draft a "Bring in <name> <version>" issue when a newer release is out, labelled `bringInLabel` |
 | `design.penpotFile` | Optional: the exact name of the private Penpot file this repo's designs are in, which /enamelware:draft takes snapshots from. Left out when the repo has none |
 | `tryBranch.how` | How the person tries a branch, with `{branch}` where the branch name goes. Goes into every testing comment |

@@ -47,7 +47,7 @@ CODE = files("bin") + files("lib") + ["hooks/agent_guard.py"] + WORKFLOW_TEXT + 
 class Shipped(unittest.TestCase):
     def test_scripts_run_by_stable_names(self):
         names = [os.path.basename(f) for f in files("bin")]
-        self.assertEqual(names, ["enamelware-board", "enamelware-branch-done", "enamelware-check", "enamelware-forget-note",
+        self.assertEqual(names, ["enamelware-after-release", "enamelware-board", "enamelware-branch-done", "enamelware-check", "enamelware-forget-note",
                                  "enamelware-peek", "enamelware-restack"])
         for f in files("bin"):
             self.assertTrue(os.access(os.path.join(ROOT, f), os.X_OK), f)
