@@ -20,7 +20,7 @@ Every piece of work takes the same route, from a problem or opportunity to a rel
 | 7. Test | Claude Code runs every automated check. The person tries the branch by hand on a real device, one issue at a time, then moves the card to Done or sends it back to More to do with feedback | Devices, the board | Claude Code, then the person |
 | 8. Merge | Moving the card to Done approves it: the next Claude Code run merges the pull request into main and closes the issue | GitHub | Claude Code |
 | 9. Release | Tested issues on main are bundled into a release with a version, notes and a tag, after the pre-release check | GitHub | The person decides; Claude Code prepares |
-| 10. Learn | When an issue comes back to More to do, ask which written rule would have prevented it, and add it to the handbook or the repo | The handbook, the repo | Anyone proposes; the person approves |
+| 10. Learn | When an issue comes back to More to do, ask which written rule would have prevented it, and add it to the repo, or as a handbook candidate ("Handbook candidates") | The handbook, the repo | Anyone proposes; the person approves |
 
 Not every opportunity reaches the end, and that's the point of stages 2 and 3: parking or dropping one early is a good outcome.
 
@@ -100,6 +100,16 @@ The commands ship with this plugin, together with the workflow they run, the hel
 - **Judge a run by its exit code,** not by its last line of output.
 - **Checks stay short, and the long one stays out of big sessions.** The quick check finishes in under five minutes. The full check never runs inside a builder: /enamelware:next's coordinator runs it, or a small helper that does nothing else.
 - **Commits** are small, reference their issue, and are authored as Enamelware.
+
+## Handbook candidates
+
+A rule found while working in one repo often belongs to all of them. Before adding or changing a rule in a repo's CLAUDE.md, ask: **would a session in another repo get this wrong too?** If not, the rule is the repo's own. If so, it is a handbook candidate:
+
+1. **File it** in [enamelware/handbook](https://github.com/enamelware/handbook/issues): an issue titled "Handbook candidate: <the rule>", labelled "candidate" and linked to the issue it came from. In a workflow run, `enamelware-board candidate` does this.
+2. **Use it now:** the rule goes in the repo's CLAUDE.md, marked "(handbook candidate, handbook#N)".
+3. **Show it:** the source issue gets the label "handbook candidate", and the report lists it.
+
+It never stops the work. The Ops chat sorts the candidates: one taken into the handbook leaves the repo's CLAUDE.md, and one turned down stays there as the repo's own rule, without the mark.
 
 ## Handing work to Claude Code
 

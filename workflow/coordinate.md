@@ -60,6 +60,7 @@ Plain language, no code (`enamelware:operations`, "Briefs and reports"). Single 
 - **Resumed:** each issue picked up, from which checkpoint, and where it ended.
 - **Ready for testing:** `#N title`, its pull request, the branch to try, what to look at (a series only once its review passed).
 - **Decided:** each flagged decision; "all labelled decided on the board; reply on the issue to change one."
+- **Handbook candidates:** each rule filed (its handbook issue, and the issue it came from).
 - **Blocked:** each issue and what it needs; "answer in the issue comments and remove the blocked label; the next /enamelware:next run picks it up."
 - **Skipped**, **Left over** (when N was reached), **Full check** (`/enamelware:next all`).
 End with: moving a card to Done approves it, and the next /enamelware:next run merges it.

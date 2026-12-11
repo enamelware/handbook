@@ -6,7 +6,8 @@
 # requests, so one narrow permission rule covers them. It only ever reads,
 # moves, labels or closes cards whose issue belongs to this repo, and only
 # opens, merges or retargets this repo's pull requests from issue branches.
-# The one exception is "gap", which files an issue in the design system's repo.
+# The two exceptions are "gap", which files an issue in the design system's
+# repo, and "candidate", which files one in the handbook's.
 # The repo and the board come from .claude/enamelware.json ("repo", "board").
 # The board can be shared with other repos: their cards, and draft cards with
 # no issue behind them, are never listed or touched.
@@ -26,6 +27,11 @@
 #                                             labelled "gap", FILE as its text; link the two and
 #                                             label N "needs enamel". Reuses an open gap issue of
 #                                             the same title
+#   enamelware-board candidate N RULE FILE    issue N found a rule that may belong in the handbook:
+#                                             file "Handbook candidate: RULE" in the handbook's
+#                                             repo, labelled "candidate", FILE as its text; link
+#                                             the two and label N "handbook candidate". Reuses one
+#                                             of the same title, closed ones included
 #   enamelware-board prs                      open pull requests: number, branch, base, issues,
 #                                             and "merge" or what it waits for
 #   enamelware-board pr N                     the line of "prs" for issue N's pull request
@@ -61,6 +67,7 @@ set -euo pipefail
 
 MARKER="<!-- enamelware-progress -->"
 OLD_MARKER="<!-- kettle-progress -->"
+HANDBOOK="enamelware/handbook"
 
 REPO="$(need repo)"
 OWNER="$(need board.owner)"
@@ -321,6 +328,25 @@ for item in json.load(sys.stdin)["items"]:
         comment_once "$2" "Needs $system#$gap first: something the design system lacks."
         echo "gap $found $system#$gap; #$2 waits for it (needs enamel)"
         ;;
+    candidate)
+        [ "$#" -eq 4 ] || fail "usage: enamelware-board candidate N RULE FILE"
+        issue_number "$2"
+        [ -n "$3" ] || fail "say the rule"
+        [ -f "$4" ] || fail "no such file: $4"
+        ensure_label "$HANDBOOK" candidate "A rule a repo found that may belong in the handbook"
+        rule="$(issue_titled "$HANDBOOK" candidate "Handbook candidate: $3" all)"
+        if [ -n "$rule" ]; then
+            found="already filed as"
+        else
+            rule="$(file_issue "$HANDBOOK" candidate "Handbook candidate: $3" "$4" "$2")" \
+                || fail "couldn't file the candidate in $HANDBOOK"
+            found="filed as"
+        fi
+        ensure_label "$REPO" "handbook candidate" "Found a rule that may belong in the handbook"
+        gh issue edit "$2" --repo "$REPO" --add-label "handbook candidate" >/dev/null
+        comment_once "$2" "Handbook candidate: $HANDBOOK#$rule."
+        echo "candidate $found $HANDBOOK#$rule; mark the rule in CLAUDE.md: (handbook candidate, handbook#$rule)"
+        ;;
     prs)
         [ "$#" -eq 1 ] || fail "usage: enamelware-board prs"
         snapshot
@@ -452,6 +478,6 @@ for pr in json.load(open(sys.argv[1])):
         echo "close-done: $closed closed"
         ;;
     *)
-        fail "usage: enamelware-board list | add N | status N COLUMN | label N add|remove NAME | progress N [FILE] | merged N COMMIT | gap N TITLE FILE | prs | pr N | pr-open BASE N [M ...] [--note FILE] | pr-merge P FILE | pr-retarget issue-N | close-done"
+        fail "usage: enamelware-board list | add N | status N COLUMN | label N add|remove NAME | progress N [FILE] | merged N COMMIT | gap N TITLE FILE | candidate N RULE FILE | prs | pr N | pr-open BASE N [M ...] [--note FILE] | pr-merge P FILE | pr-retarget issue-N | close-done"
         ;;
 esac

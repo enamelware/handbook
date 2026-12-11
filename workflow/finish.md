@@ -27,7 +27,7 @@ Unless a "Ready for testing" comment was already posted this round, post one, in
 8. Each section in the settings' `testingComment.extra`, under its heading, only when its `when` applies.
 9. **Size and path:** the size (and any upgrade and why), the path, the bundle's issues, the series.
 10. **Checks:** each final verdict word for word, the rounds, and the tidy-ups made or left.
-11. **Decided** (only if anything was flagged), **Series** (in an unfinished series: `Series: waits in Building for the "<name>" series review, after #X and #Y are built.`), **Resumed** (if it was, from which checkpoint).
+11. **Decided** (only if anything was flagged), **Handbook candidate** (only if one was filed: the rule and its issue), **Series** (in an unfinished series: `Series: waits in Building for the "<name>" series review, after #X and #Y are built.`), **Resumed** (if it was, from which checkpoint).
 
 In a bundle, one comment per issue. Then update the progress comment: `Done:` ends with `pull request #P open, testing comment posted`, `Next:` says `the person's testing (move the card to Done to merge it)`, or in an unfinished series `series review, after #X and #Y`.
 

@@ -53,7 +53,7 @@ At most 5 lines:
 READY FOR CHECKS: #N <title>
 Size: <size now, and any upgrade with its reason>
 Check names: <names, or "none">
-Decided: <flagged decisions, or "nothing">
+Decided: <flagged decisions, or "nothing">; <handbook candidates, if any>
 Handed over: commit <short commit>, quick check exit code <code>.
 ```
 

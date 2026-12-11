@@ -372,6 +372,46 @@ class Gaps(Repo):
         self.assertEqual(self.calls(), [])
 
 
+class CandidateCases:
+    """A rule other repos would need too is filed in the handbook, whichever repo found it."""
+
+    def setUp(self):
+        super().setUp()
+        self.write("rule.md", "Why: a test left files behind.\n")
+
+    def candidate(self, rule="Tests clean up after themselves"):
+        return self.run_bin("enamelware-board", "candidate", "51", rule, "rule.md")
+
+    def test_one_issue_in_the_handbook_linked_both_ways(self):
+        r = self.candidate()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        filed = self.state()["issues"]
+        self.assertEqual([(i["repo"], i["title"], i["labels"]) for i in filed],
+                         [("enamelware/handbook", "Handbook candidate: Tests clean up after themselves", ["candidate"])])
+        self.assertIn(f"{self.this}#51", filed[0]["body"])
+        self.assertIn("(handbook candidate, handbook#500)", r.stdout)
+        self.assertIn("enamelware/handbook#500", self.state()["comments"]["51"][0]["body"])
+        label = [c for c in self.calls() if c[:2] == ["issue", "edit"]][0]
+        self.assertEqual(label[2:], ["51", "--repo", self.this, "--add-label", "handbook candidate"])
+        self.assertFalse([c for c in self.calls() if c[0] == "project"], "never on the board")
+
+    def test_one_already_filed_is_reused_even_when_closed(self):
+        self.candidate()
+        state = self.state(); state["issues"][0]["state"] = "closed"; self.set_state(state)
+        r = self.candidate()
+        self.assertIn("already filed", r.stdout)
+        self.assertEqual(len(self.state()["issues"]), 1)
+        self.assertEqual(len(self.state()["comments"]["51"]), 1)
+
+
+class KettleVideoCandidates(CandidateCases, Repo):
+    which = "kettle-video"
+
+
+class EnamelCandidates(CandidateCases, Repo):
+    which = "enamel"
+
+
 class TheDesignSystemItself(Repo):
     which = "enamel"
 

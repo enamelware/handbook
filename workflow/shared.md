@@ -12,7 +12,7 @@ You were started by /enamelware:next or /enamelware:tidy for one job. Read only 
 - **Secrets:** never run `env`, `printenv`, `set` or anything else that prints the environment. To see whether a token is set, run the tool that uses it and read its own "not set" message.
 - **Reading the web:** public pages with the web-fetch tool, never `curl`; the sites the settings' `research.sites` lists open without asking.
 - The board, progress comments and pull requests only through `enamelware-board`; checks only through `scripts/test.sh`; the other repo only through `enamelware-peek`. Direct `gh pr` commands that change anything are refused.
-- **This repo only.** The board is shared with other repos. Read, change and create only this repo's issues: `enamelware-board list` leaves the others out, and `gh issue` without `--repo` stays here. Never pass `--repo`, and never follow a link to act on another repo's issue. The one exception is `enamelware-board gap` ("A gap in the design system" below).
+- **This repo only.** The board is shared with other repos. Read, change and create only this repo's issues: `enamelware-board list` leaves the others out, and `gh issue` without `--repo` stays here. Never pass `--repo`, and never follow a link to act on another repo's issue. The two exceptions are `enamelware-board gap` ("A gap in the design system" below) and `enamelware-board candidate` ("A new rule" below).
 - Comments are written to a file in the scratchpad and posted with `gh issue comment N --body-file <file>`.
 - Never ask the person anything and never use the interactive question prompt. Never run `scripts/test.sh full`: /enamelware:next runs it outside any helper.
 - `scripts/test.sh` remembers passes against the exact code; "already passed" counts. Never add `--again` to get round it. Judge every run by its exit code.
@@ -42,6 +42,10 @@ Every choice takes one of the handbook's three levels (`enamelware:decisions`, "
 When the issue needs something the design system (`designSystem` in the settings) lacks, never style around it, and **never write to the design system's files**. For each gap, one at a time: write what is needed, where, and what it should do (public text, in plain words) to a file, then `enamelware-board gap N "<the gap, in a few words>" <file>`. It files one issue per gap in the design system's repo, in Drafted, linked to this one, and labels this one `needs enamel`.
 
 This issue then **waits**: save the work as for Blocked below (commit, push, back to `main`), but with no question and no `blocked` label. Update the progress comment (`Next: waits for <repo>#M`) and reply `BLOCKED: #N <title> — waits for <repo>#M`. A repo that is itself the design system has no gaps to file: what its issue doesn't ask for is a hard stop.
+
+## A new rule
+
+Before adding or changing a rule in `CLAUDE.md`, ask whether a session in another repo would get this wrong too (`enamelware:operations`, "Handbook candidates"). If so: write the rule, why, and what went wrong without it to a file (public text), run `enamelware-board candidate N "<the rule>" <file>`, and put the rule in `CLAUDE.md` with the mark it prints, "(handbook candidate, handbook#M)". Add a line to the progress comment's notes for testing. Never stop for it.
 
 ## Blocked
 
@@ -78,6 +82,7 @@ Notes for testing:
 - <Version: the new version and its changelog line (only when the repo releases from the merge step)>
 - <For <downstream repo>: what it must do once this is merged, or "nothing" (only for a downstream other repo)>
 - <one line per extra section the settings' testingComment.extra asks for, when it applies>
+- <Handbook candidate: handbook#M, the rule (only when one was filed)>
 - <Decided: one line per flagged decision this round>
 Last update: <YYYY-MM-DD HH:MM>
 ```
