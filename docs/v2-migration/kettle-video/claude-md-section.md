@@ -34,4 +34,6 @@ Changed, elsewhere in the file:
 - "How we work": "Never ask … to run commands." gains ", except to try a change that is itself a command or a tool".
 - "Public writing": "/draft's headings" becomes "/enamelware:draft's headings".
 
+In the committed `.claude/settings.json`, the ask rule `Bash(git push *:*)` is removed at switch-over if it is there (on 11 December 2026 it isn't): the plugin's guard asks instead.
+
 Kept as they are: "Commits reference the issue…", the "Try a branch" sentence (also in the settings file's `tryBranch`), "Claude Code runs every test…", "One issue per session…", "When asked to continue or change #N…", and every other section.

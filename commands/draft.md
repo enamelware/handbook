@@ -1,6 +1,6 @@
 ---
 description: Turn an idea or spec into one or more public issues on the board as Drafted. Does not build anything.
-argument-hint: <idea, sentence or spec; several items separated by a line with only ===; or design #N: <page> / <board name>>
+argument-hint: "<idea, sentence or spec; several items separated by a line with only ===; or design #N: <page> / <board name>>"
 ---
 
 <!-- SPDX-License-Identifier: MIT -->

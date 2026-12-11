@@ -195,6 +195,9 @@ READS_ENVIRONMENT = re.compile(r"environ|getenv|process\.env|\bENV\b")
 OLD_SCRIPTS = re.compile(r"(?:\./)?scripts/(board|branch-done|forget-note|peek|restack)\.sh")
 
 ONE_COMMAND = {
+    "inline": "no inline scripts (python3 -c, bash -c, a here-document). Use the Edit tool to change a file and the "
+              "Write tool to make one; a command runs plainly, as its own Bash call. A long commit message goes in "
+              "a file in the scratchpad: git commit -F <file>.",
     "chain": "one plain command per Bash call, no && ; | & or second line. Run each command as its own "
              "Bash call, one after the other; read a long output with Read or Grep instead of a pipe.",
     "subshell": "no subshells, $(...) or backticks. Run the inner command first, as its own Bash call, then "
@@ -283,8 +286,8 @@ def refuse_for(role, project, why):
 def shell_parts(command):
     """What the shell would do beyond running one plain command, outside
     quotes: a set of "chain", "subshell", "redirect", "expansion" (a variable),
-    "rewrites" (anything in SHELL_EXPANSION) and "unreadable". Quoted text (a
-    title with a ";" in it, a search pattern) counts as text, except for
+    "inline" (a here-document), "rewrites" (anything in SHELL_EXPANSION) and
+    "unreadable". Quoted text (a title with a ";" in it, a search pattern) counts as text, except for
     variables, $(...) and backticks, which work inside double quotes too."""
     found, quote, i, word_start = set(), "", 0, True
     while i < len(command):
@@ -314,6 +317,8 @@ def shell_parts(command):
             word_start = True
         elif c in "<>" or two == "&>":
             found.add("redirect")
+            if two == "<<":
+                found.add("inline")  # a here-document
             while command[i + 1:i + 2] and command[i + 1] in "<>&|":
                 i += 1
         elif c in ";&|\n":
@@ -356,6 +361,16 @@ def git_elsewhere(words):
     return False
 
 
+def inline_script(words):
+    """python3 -c, node -e, bash -c and the like."""
+    name = os.path.basename(words[0]) if words else ""
+    if name in SHELLS:
+        return any(re.match(r"-\w*c", w) for w in words[1:])
+    if not re.match(r"python|node|perl|ruby", name) or "-m" in words:  # python3 -m unittest -p '...' is no script
+        return False
+    return any(w in ("-c", "-e", "-p", "-pe") for w in words)
+
+
 def prints_environment(words, parts):
     if not words:
         return False
@@ -386,11 +401,12 @@ def check_plain(role, command, project):
         if prints_environment(start, parts):
             refuse_for(role, project, "nothing that prints the environment, where secrets are. To see whether a "
                        "token is set, run the tool that uses it and read its own \"not set\" message.")
-        if start and os.path.basename(start[0]) in SHELLS and any(re.match(r"-\w*c", w) for w in start[1:]):
-            parts.add("subshell")
+        if inline_script(start):
+            if os.path.basename(start[0]) in SHELLS or role in CHECKERS or parts & {"chain", "subshell", "redirect"}:
+                parts.add("inline")
         if start and start[0] in ("eval", "source", "."):
             parts.add("subshell")
-    for kind in ("unreadable", "chain", "subshell", "redirect"):
+    for kind in ("inline", "unreadable", "chain", "subshell", "redirect"):
         if kind in parts:
             refuse_for(role, project, ONE_COMMAND[kind])
     return words

@@ -177,7 +177,7 @@ Claude Code on Linux and macOS leaves its Grep and Glob tools out of any session
 
 To try a version of the plugin that isn't published yet, check out the handbook on that branch (for example `v2`) in its own folder, and start Claude Code in the repo with `claude --plugin-dir <that folder>`. The folder's plugin replaces the installed enamelware plugin for that session only; the next session without the option is back on the installed one.
 
-The repo's own workflow files can stay in place during the trial. Its own commands keep their old names (/next next to /enamelware:next), and its own agents keep their own guard: the plugin's guard only limits the plugin's agents. The repo does need its `.claude/enamelware.json` and the rules for the `enamelware-*` scripts for the trial. The plugin's helpers never run the repo's old scripts: the guard refuses them.
+The repo's own workflow files can stay in place during the trial. Its own commands keep their old names (/next next to /enamelware:next), and its own agents keep their own guard: the plugin's guard only limits the plugin's agents. The repo does need its `.claude/enamelware.json` and the rules for the `enamelware-*` scripts for the trial. Adding those rules is an edit to its settings, which asks first: the person gives a one-time yes to that edit. During a trial the "Workflow in this repo" section goes in `CLAUDE.local.md`, never committed, instead of CLAUDE.md. The plugin's helpers never run the repo's old scripts: the guard refuses them.
 
 ## Adopting the plugin
 

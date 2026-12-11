@@ -16,7 +16,7 @@ Each kind of information has one home. This is the list of tools Enamelware uses
 
 ## Rules
 
-- **One home per kind of thing.** If two tools hold the same fact, the one listed as its source of truth wins, and the other is fixed or turned into a link.
+- **One home per kind of thing.** If two tools hold the same fact, the one listed as its source of truth wins, and the other is fixed or turned into a link. The Claude design system is a read-only copy of Enamel's, refreshed by /design-sync at every release.
 - **Chats don't touch repos.** Decisions reach a repo as an issue or a prompt that Claude Code acts on, so every change has a record on GitHub.
 - **Nothing important lives only in memory or a chat.** If a future session would need it, it goes in the handbook, a repo or a working doc.
 - **A new tool gets a row here before it gets used for real work,** saying what it is the source of truth for.

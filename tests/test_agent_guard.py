@@ -136,7 +136,7 @@ TEST_RUNNERS = [
     "scripts/test.sh full --again", "scripts/test.sh unit tests.test_parser", "scripts/test.sh check held_key_check",
     "scripts/test.sh checks", "scripts/test.sh guide", "scripts/test.sh all",
     "python3 -m unittest discover -s tests -t .", "python3 -m unittest tests.test_parser",
-    "python3 tests/held_key_check.py",
+    "python3 tests/held_key_check.py", "python3 -m unittest discover -s tests -p 'test_*.py'",
 ]
 
 
@@ -263,6 +263,17 @@ class EveryAgent(Project):
                 with self.subTest(role=role, command=command):
                     self.assertRegex(self.refusal(role, command),
                                      "its own Bash call|Write tool|one plain command per Bash call")
+
+    def test_an_inline_script_is_pointed_to_edit_and_write(self):
+        for role in EVERY_AGENT:
+            for command in ("python3 - <<'EOF'\nprint(1)\nEOF", "cat > x.py <<EOF\nit's\nEOF", "bash -c 'ls; ls'",
+                            "python3 -c 'print(1)' > x", "python3 -c 'print(1)' | head"):
+                with self.subTest(role=role, command=command):
+                    self.assertRegex(self.refusal(role, command), "Edit tool .* Write tool")
+        for role in ALL_ROLES:
+            self.assertRegex(self.refusal(role, "python3 -c 'print(1)'"), "Edit tool .* Write tool")
+        for role in BUILDERS:
+            self.assertEqual(self.bash(role, "python3 -c 'print(1)'"), 0, "a plain one still goes to the rules")
 
     def test_nothing_prints_the_environment(self):
         for role in EVERY_AGENT:

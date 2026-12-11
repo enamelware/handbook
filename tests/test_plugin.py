@@ -186,6 +186,20 @@ class Trials(unittest.TestCase):
             self.assertIn('`enamelware:decisions`, "Lean"', read(f), f)
         self.assertIn("create nothing for it", read("commands", "draft.md"))
 
+    def test_the_fixer_gets_its_reply_format_where_it_is_told_to_read(self):
+        fix = read("workflow", "rework.md").split("## A fix round")[1]
+        self.assertIn("READY FOR CHECKS: #N", fix)
+        self.assertIn("Handed over: commit", fix)
+        self.assertNotIn("build.md", fix)
+
+    def test_argument_hints_are_quoted(self):
+        for f in files("commands", ".md"):
+            self.assertRegex(read(f), r'(?m)^argument-hint: "[^"]*"$', f)
+
+    def test_both_migration_drafts_remove_the_colon_push_rule(self):
+        for which in ("kettle-video", "enamel"):
+            self.assertIn("`Bash(git push *:*)` is removed", read("docs", "v2-migration", which, "claude-md-section.md"))
+
 
 class Wording(unittest.TestCase):
     def test_the_commands_go_by_their_plugin_names(self):

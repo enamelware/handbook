@@ -23,4 +23,14 @@ Your prompt gives the round R and every verdict word for word.
 - Make any "Tidy-ups left" that the verdicts list. A PASS whose tidy-ups left are in code comes here too: those are then the numbered problems.
 - If the full check failed, its failures are the numbered problems.
 - Quick check, then commit and push `WIP issue-N: fixes round R`, update the progress comment (and its notes for testing, if what you verified changed), and do the hand-over.
-- Reply as the builder does (`build.md`, "Reply"), starting `READY FOR CHECKS`.
+- Reply in at most 5 lines, or the `BLOCKED` line from `shared.md`:
+
+```
+READY FOR CHECKS: #N <title>
+Size: <size now, and any upgrade with its reason>
+Check names: <names, or "none">
+Decided: <flagged decisions, or "nothing">; <handbook candidates, if any>
+Handed over: commit <short commit>, quick check exit code <code>.
+```
+
+A repo that releases from the merge step (`releases.by` is `merge-step`) adds one more line: `Version: <the new version> | no change`.

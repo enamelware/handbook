@@ -24,4 +24,6 @@ The workflow is the handbook plugin's: /enamelware:draft, /enamelware:next and /
 
 "How the work is done" is deleted as a whole: its lines on the board and `scripts/board.sh`, testing before main, checks, sizes, "Decide more, stop less", versions, idle work and the "failed" phrase are either in the section above or in the plugin's workflow. In "Hard rules", "Commit and push only as `/next` describes" becomes "Commit and push only as /enamelware:next describes"; in "Who uses this", `scripts/peek.sh` becomes `enamelware-peek`, and "they add the gap to the standing issue "Gaps found by the apps" (#7, label `gaps`)" becomes "they file the gap as its own issue here, labelled `gap`"; in "Public writing", "Issues use the headings in `.claude/commands/draft.md` (step 4)" becomes "Issues use /enamelware:draft's headings". Everything else stays.
 
+In the committed `.claude/settings.json`, the ask rule `Bash(git push *:*)` is removed at switch-over: the plugin's guard asks instead.
+
 Enamel's own rules stay in Enamel, not in the handbook: how releases are numbered and what each carries, the Penpot file's update and export (`docs/penpot.md`), and the changelog's markings.
