@@ -17,6 +17,7 @@ Follow `CLAUDE.md` (its "Public writing" section, if it has one, and "Workflow i
 2. **Items.** A line with only `===` on it separates items: split there, ignore empty ones, and take each through steps 3 to 5 in order. Otherwise the whole text is one item.
 
 3. **Size and split.** Sizes are the handbook's (`enamelware:operations`, "Sizes"), with the files behind the limits named in `CLAUDE.md`. An item holding more than one feature or screen becomes several issues, each useful on its own, in a sensible build order; a change across the whole app or design system that can't usefully be split stays one `size:L`. A chunk that depends on another says "Needs #N first".
+   - **The brief's size is the limit** (`enamelware:decisions`, "Lean"): never more issues, or bigger ones, than the brief says. An item that gives a size and no number of issues is one issue of that size. If an item comes out bigger or as more issues, create nothing for it: say so in the reply, with the sizes you see and the smallest version that fits the brief, and wait for the person's answer.
    - **Series.** An item split into several issues is a series: create a label `series: <short name>` (a few plain words) with `gh label create`, add it to each, and start each body with `Series: #A, #B, #C (this is 2 of 3).` Create the issues first, then add the lines with `gh issue edit --body-file`. Each is built on top of the one before; when the last is built, /enamelware:next reviews the whole series once, and the cards wait in Building until it passes, then go to Ready for testing together, to be tested and merged in order.
    - **Dependencies between items** ("depends on the item above"): mention each in the other: "Needs #N first" and "Needed by #M". If an item depends on a later one, or the wording is unclear, create everything first, then add the lines. If it is unclear which item is meant, say so in the reply instead of guessing.
 
@@ -29,7 +30,7 @@ Follow `CLAUDE.md` (its "Public writing" section, if it has one, and "Workflow i
      - **Checked automatically by Claude Code**: tests, scripts and their output, measurements, anything doable from a terminal.
      - **Checked by hand on each test device**: only what needs a person (how it looks, controller use, the real device). Never commands, unless the issue builds a command or a tool: then trying it. "Nothing visible yet" when there is nothing to see.
    - **Design**: only when the item has a design ("Designs" below): `Design: [<page> / <board name>](https://github.com/<repo>/blob/main/docs/designs/<short-name>/design.md). The design is the spec for layout and wording.`
-   Add exactly one size label (`size:S`, `size:M` or `size:L`; when unsure between two, the bigger) and a topic label if one fits. Create a missing label with `gh label create`.
+   Add exactly one size label (`size:S`, `size:M` or `size:L`; when unsure between two, the bigger, which stops as in step 3 if the brief gave the smaller) and a topic label if one fits. Create a missing label with `gh label create`.
 
 5. **Create and place** each issue: `gh issue create --title ... --body-file ... --label ...` (note its number), `enamelware-board add N`, `enamelware-board status N Drafted`.
 
@@ -38,6 +39,8 @@ Follow `CLAUDE.md` (its "Public writing" section, if it has one, and "Workflow i
    - Several items: one line per issue, in the order given: `#N — title (size)`, adding "needs #M" where a dependency was linked.
    - For each series: `Series "<name>": #A, #B, #C — reviewed together once the last one is built.`
    - For each snapshot: `Design snapshot: docs/designs/<short-name>/ (<page> / <board name>)`, and anything the design system lacks.
+   - For each item not created because it outgrew its brief: what it came out as, and the smallest version that fits.
+   - Nice-to-haves noticed on the way: a short `Later:` list, never issues or questions.
    Then stop. The person reviews on the board, leaves notes as issue comments, and moves the ones to build into Ready for dev.
 
 ## Designs

@@ -1,6 +1,6 @@
 ---
 name: decisions
-description: Enamelware's decision policy. Use before deciding anything a spec or issue doesn't cover, before stopping work or asking a question, when a task touches a hard stop (dependencies, licences, legal, user files, network, publishing, private details, shared names, scope, irreversible operations, device state, the Steam client, cost), or when two sources disagree.
+description: Enamelware's decision policy. Use before deciding anything a spec or issue doesn't cover, before suggesting work, stopping work or asking a question, when a task touches a hard stop (dependencies, licences, legal, user files, network, publishing, private details, shared names, scope, irreversible operations, device state, the Steam client, cost), or when two sources disagree.
 ---
 
 # Decisions
@@ -8,6 +8,21 @@ description: Enamelware's decision policy. Use before deciding anything a spec o
 Any actor, human or AI, may decide alone when the change can be undone and stays inside what was asked. Everything else is flagged or escalated.
 
 "Can be undone" means a git revert would undo it completely.
+
+## Lean
+
+Enamelware is a lean organisation.
+
+- **Suggest only work that serves the current release goal,** and ask the person only about decisions that block it.
+- **Every suggestion comes with** its size, what it touches and what happens if it's skipped.
+- **Lead with the smallest version.** "Not now" is a valid answer.
+- **Nice-to-haves go in a short "Later" list,** never as questions or issues.
+
+Three hard rules follow:
+
+- **/enamelware:draft never makes more issues, or bigger ones, than the brief's size** without stopping to say so first.
+- **Builders add nothing the issue doesn't ask for.**
+- **The refactor-scout proposes only refactors that make planned work easier,** within the handbook's size limits ([skills/operations](../operations/SKILL.md), "Sizes").
 
 ## Three levels
 

@@ -94,7 +94,7 @@ class Agents(unittest.TestCase):
         return re.search(r"^tools: (.*)$", self.front(name), re.M).group(1).split(", ")
 
     def test_an_agent_told_to_use_a_skill_has_the_skill_tool(self):
-        for name in ("builder", "fixer", "finisher", "reviewer", "test-checker", "test-writer"):
+        for name in ("builder", "fixer", "finisher", "reviewer", "test-checker", "test-writer", "refactor-scout"):
             self.assertIn("Skill", self.tools(name), name)
 
     def test_the_checking_agents_can_search(self):
@@ -176,6 +176,15 @@ class Trials(unittest.TestCase):
     def test_one_issue_of_a_series_can_be_tested_early(self):
         for f in ("workflow/series.md", "workflow/coordinate.md", "workflow/finish.md", "skills/operations/SKILL.md"):
             self.assertRegex(read(f), r"(test|tested) early", f)
+
+    def test_lean(self):
+        decisions = read("skills", "decisions", "SKILL.md")
+        for words in ("## Lean", "lean organisation", "current release goal", "the smallest version", '"Not now"', '"Later" list',
+                      "than the brief's size", "nothing the issue doesn't ask for", "make planned work easier"):
+            self.assertIn(words, decisions)
+        for f in ("commands/draft.md", "workflow/shared.md", "agents/refactor-scout.md"):
+            self.assertIn('`enamelware:decisions`, "Lean"', read(f), f)
+        self.assertIn("create nothing for it", read("commands", "draft.md"))
 
 
 class Wording(unittest.TestCase):

@@ -19,7 +19,7 @@ Read with `build.md`. The person tried the branch and moved the card back.
 Your prompt gives the round R and every verdict word for word.
 
 - Read the issue and its progress comment (check names, plan), then switch to `issue-N` (`git pull --ff-only`).
-- Fix every numbered problem, committing and pushing after each (`shared.md`, "Unfinished work is saved as it goes"): the code for a code problem, a test only if the test itself is wrong. A problem starting "Needs the person:" is a hard stop: Blocked, with the verdicts.
+- Fix every numbered problem and add nothing else, committing and pushing after each (`shared.md`, "Unfinished work is saved as it goes"): the code for a code problem, a test only if the test itself is wrong. A problem starting "Needs the person:" is a hard stop: Blocked, with the verdicts.
 - Make any "Tidy-ups left" that the verdicts list. A PASS whose tidy-ups left are in code comes here too: those are then the numbered problems.
 - If the full check failed, its failures are the numbered problems.
 - Quick check, then commit and push `WIP issue-N: fixes round R`, update the progress comment (and its notes for testing, if what you verified changed), and do the hand-over.

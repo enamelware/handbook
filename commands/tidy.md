@@ -43,7 +43,7 @@ The write areas are test-writer's (`agents.test-writer.writes` in the settings).
 ## B. Refactor proposals (at most 3)
 
 1. Run `enamelware:refactor-scout` with `At most 3 proposals.` Pass `model` `sonnet` on the Agent call, unless the argument is `deep`: then leave `model` out, so it runs on the model its file names. NOTHING WORTH PROPOSING: note it and finish.
-2. Check each proposal again yourself: `gh issue list --state all --label refactor --json number,title,state` and `gh issue list --state open --json number,title,labels`. Drop one that repeats a refactor issue or plainly overlaps an open or blocked issue, and note why.
+2. Check each proposal again yourself: `gh issue list --state all --label refactor --json number,title,state` and `gh issue list --state open --json number,title,labels`. Drop one that repeats a refactor issue, does what an open issue already does, touches the code of a blocked issue or one being built or tested, or names no planned issue it helps, and note why.
 3. File each one left: its body in a file (the scout's sections as given, then `Proposed by refactor-scout during idle work, <YYYY-MM-DD>. Refactors keep what the code does the same; /enamelware:next builds them only after every other Ready for dev issue.`), `gh issue create --title "<title>" --body-file <file> --label refactor --label <size>` (create the `refactor` label if missing), `enamelware-board add N`, `enamelware-board status N Drafted`.
 
 ## Report
