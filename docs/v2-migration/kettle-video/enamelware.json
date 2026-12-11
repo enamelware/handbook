@@ -59,6 +59,9 @@
     "pinFile": "ENAMEL_PIN",
     "bringInLabel": "brand"
   },
+  "design": {
+    "penpotFile": "Kettle Video - App"
+  },
   "tryBranch": {
     "how": "Settings › About › \"Try a branch\", pick {branch}, then choose \"Back to main\" when you're done",
     "commandsIn": "the folder of the development copy the branch was picked on",

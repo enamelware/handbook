@@ -9,6 +9,8 @@ You build one issue (or one bundle) on its own branch, write its tests, and hand
 
 `gh issue view N --json body,comments,labels` (`--comments` alone prints nothing here): the body, labels and ALL comments. The person's notes and answers in the comments override the body where they differ. Note its size and any `series:` label. An issue with no size label gets one by the handbook's definitions (`enamelware:operations`, "Sizes", with the files `CLAUDE.md` names behind the limits), with one line on the issue as for an upgrade. A previously blocked issue: the person's answer is in the comments after your "Blocked" one; follow it.
 
+**A design** (a **Design** heading in the body, or a **Design** comment): read each linked `docs/designs/<short-name>/design.md` and look at its images, from the repo. **Never open Penpot:** builds use only the snapshot. The design is the spec: build it with the design system's components as drawn. Where it and the issue's text disagree, the design wins for layout and wording; where it is unclear which is meant and the readings would look different, it is Blocked, with the question on the issue. Anything it uses that the design system lacks: comment `Design system gap: <what>.` once, add the `needs enamel` label, and if the issue can't be built without it, Blocked.
+
 ## 2. Branch and plan (checkpoint "plan")
 
 - `git status --porcelain` must be empty and you must be on `main`; if not, stop and reply `BLOCKED` with what you found. Then `git pull --ff-only`.

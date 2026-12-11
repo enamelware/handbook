@@ -110,6 +110,20 @@ class Agents(unittest.TestCase):
             self.assertIn('"%s"' % os.path.basename(f)[:-3], guard, f)
 
 
+class Designs(unittest.TestCase):
+    """Brought in from Kettle Video: designs reach issues as snapshots, never as Penpot itself."""
+
+    def test_draft_takes_snapshots_for_every_repo(self):
+        draft = read("commands", "draft.md")
+        for words in ("## Designs", "`design.penpotFile`", "[Ready]", "docs/designs/<short-name>/", "Ask the person before pushing"):
+            self.assertIn(words, draft)
+        self.assertNotIn("Kettle Video", draft)
+
+    def test_builds_and_reviews_never_open_penpot(self):
+        for f in ("workflow/build.md", "agents/reviewer.md"):
+            self.assertRegex(read(f), r"(?i)never open Penpot", f)
+
+
 class Coordinator(unittest.TestCase):
     def test_what_it_loads_every_run_is_a_quarter_of_next_md_or_less(self):
         size = len(read("commands", "next.md")) + len(read("workflow", "coordinate.md"))
@@ -163,7 +177,7 @@ class SettingsFiles(unittest.TestCase):
     NEEDED = ["name", "repo", "board.owner", "board.projectNumber", "board.projectId", "board.statusFieldId",
               "decisionLog", "agents.reviewer.writes", "agents.test-checker.writes", "agents.test-writer.writes",
               "agents.refactor-scout.code", "agents.finisher.writes", "research.sites", "tryBranch.commandsIn", "releases.by", "otherRepo.folder", "otherRepo.role", "tryBranch.how",
-              "tidy.smokeCheck"]
+              "tidy.smokeCheck", "design.penpotFile"]
     COLUMNS = {"Drafted", "Ready for dev", "Building", "More to do", "Ready for testing", "Done"}
 
     def test_both_have_what_is_read(self):

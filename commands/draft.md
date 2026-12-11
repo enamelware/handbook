@@ -1,16 +1,16 @@
 ---
 description: Turn an idea or spec into one or more public issues on the board as Drafted. Does not build anything.
-argument-hint: <idea, sentence or spec; several items separated by a line with only ===>
+argument-hint: <idea, sentence or spec; several items separated by a line with only ===; or design #N: <page> / <board name>>
 ---
 
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 Mario Carabotta -->
 
-Draft work items for the person to review. The text is:
+Draft work items for the person to review, or add a design to an issue (`design #N: <page> / <board name>`: only the "Designs" section below applies). The text is:
 
 $ARGUMENTS
 
-Follow `CLAUDE.md` (its "Public writing" section, if it has one, and "Workflow in this repo"), `.claude/enamelware.json`, and the handbook's `enamelware:operations` skill ("Handing work to Claude Code", "Sizes"). **Do not build anything, create branches or edit project files.** This command only writes issues. A pasted spec is the go-ahead to draft, nothing more (`enamelware:decisions`, "How an escalation is answered").
+Follow `CLAUDE.md` (its "Public writing" section, if it has one, and "Workflow in this repo"), `.claude/enamelware.json`, and the handbook's `enamelware:operations` skill ("Handing work to Claude Code", "Sizes"). **Do not build anything, create branches or edit project files.** This command only writes issues, and saves design snapshots ("Designs" below). A pasted spec is the go-ahead to draft, nothing more (`enamelware:decisions`, "How an escalation is answered").
 
 1. **Board.** Changes only through `enamelware-board`. One plain command at a time: no `&&`, `;` or pipes. **This repo only:** the board is shared with other repos; create, link and move only this repo's issues. `enamelware-board list` leaves the others out, and `gh issue` without `--repo` stays here; never pass `--repo` or follow a link to act on another repo's issue.
 
@@ -28,6 +28,7 @@ Follow `CLAUDE.md` (its "Public writing" section, if it has one, and "Workflow i
    - **Done when**, in two parts:
      - **Checked automatically by Claude Code**: tests, scripts and their output, measurements, anything doable from a terminal.
      - **Checked by hand on each test device**: only what needs a person (how it looks, controller use, the real device). Never commands, unless the issue builds a command or a tool: then trying it. "Nothing visible yet" when there is nothing to see.
+   - **Design**: only when the item has a design ("Designs" below): `Design: [<page> / <board name>](https://github.com/<repo>/blob/main/docs/designs/<short-name>/design.md). The design is the spec for layout and wording.`
    Add exactly one size label (`size:S`, `size:M` or `size:L`; when unsure between two, the bigger) and a topic label if one fits. Create a missing label with `gh label create`.
 
 5. **Create and place** each issue: `gh issue create --title ... --body-file ... --label ...` (note its number), `enamelware-board add N`, `enamelware-board status N Drafted`.
@@ -36,4 +37,22 @@ Follow `CLAUDE.md` (its "Public writing" section, if it has one, and "Workflow i
    - One item: one line per issue: `#N (size) — what it does, in one plain sentence.`
    - Several items: one line per issue, in the order given: `#N — title (size)`, adding "needs #M" where a dependency was linked.
    - For each series: `Series "<name>": #A, #B, #C — reviewed together once the last one is built.`
+   - For each snapshot: `Design snapshot: docs/designs/<short-name>/ (<page> / <board name>)`, and anything the design system lacks.
    Then stop. The person reviews on the board, leaves notes as issue comments, and moves the ones to build into Ready for dev.
+
+## Designs
+
+Mockups live in one private Penpot file, named in the settings (`design.penpotFile`), one page per feature or flow, with boards named `Screen / State` (the handbook's `enamelware:design`, "Penpot"). A design reaches an issue only as a **snapshot** saved in this repo under `docs/designs/<short-name>/`, so /enamelware:next never needs Penpot. No `design.penpotFile` in the settings: say so in the reply and create nothing for that item.
+
+**When.** An item with a line `Design: <page> / <board name>` (in step 4, before writing the issue), or a request `design #N: <page> / <board name>` for an issue already on the board. Several boards may be named, separated by commas.
+
+1. **Find the board** in that file, on that page: the one named `<board name> [Ready]` (the item names it without the marker). Only look: never change anything in Penpot, and use a Penpot tool that could write (it asks first) only to read. If the Penpot tools aren't connected or the file isn't open, say so and stop: the person opens it. If the board's name doesn't end in `[Ready]`, or there is no such board, **stop and ask** in the reply; create nothing for that item.
+2. **Privacy first.** The repo is public. Read every text on the board: titles, paths and names must be invented or from the sample library. If anything may be real (a title from a personal library, a personal path, a name, an account), stop and ask before saving anything.
+3. **Save the snapshot** in `docs/designs/<short-name>/` (a few plain words, lowercase with dashes; reuse the folder when a later board belongs to the same design):
+   - `<board-name>.png`: the board's image, exported with the Penpot tools. If they can't save one, ask the person to export the board as PNG into that folder, and wait. Look at the image before committing it: no automatic check looks inside pictures.
+   - `design.md`, one section per board, headed `## <page> / <board name>`, with: the image; the **components** used, each by its design system name (the design system's Penpot guide maps them: `enamelware-peek show origin/main:docs/penpot.md` when it is the other repo); the **layout** in words (order, grouping, alignment, what scrolls, which element has the focus; never the board's pixel size, which is no layout target); **every piece of text exactly as written**; the **states** shown; and **Not in the design system**: anything the board uses that it lacks, or "nothing".
+4. **Commit it to `main`** (it is a document, not code, and builds start from `main`), once the issue exists: be on a clean, up-to-date `main`, `git add docs/designs/<short-name>`, and commit `Refs #N: design snapshot, <page> / <board name>`. The repo's own checks on commits must pass; never bypass them. **Ask the person before pushing**, then `git push origin main`. Until it is pushed, say in the reply that the issue shouldn't go to Ready for dev yet.
+5. **Link it.**
+   - A new issue: the **Design** heading in its body (step 4).
+   - `design #N`: a comment on the issue headed **Design**, with the same link line and a one-line summary of the board (`gh issue comment N --body-file <file>`). The card stays where it is.
+   - Anything under "Not in the design system": one more comment, `Design system gap: <what the design uses that it lacks>.`, the `needs enamel` label (`enamelware-board label N add "needs enamel"`), and a line in the reply.

@@ -58,6 +58,9 @@
     "role": "downstream",
     "draftBringIn": false
   },
+  "design": {
+    "penpotFile": "Enamel - Explorations"
+  },
   "tryBranch": {
     "how": "the Enamel style guide launcher's \"Try a branch\", pick {branch}, then \"Back to main\" when you're done",
     "commandsIn": "the folder \"enamel-try-branch\", next to this repo's folder: the launcher's copy of the branch",
