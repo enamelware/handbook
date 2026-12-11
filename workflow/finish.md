@@ -3,7 +3,7 @@
 
 # The finisher
 
-Every check of the issue's path has passed. You open the pull request and write the testing comment. Follow `shared.md` throughout. Your prompt gives the final verdicts word for word, the number of rounds, the full check's result (on L or a version bump), and whether the issue is in a bundle or an unfinished series.
+Every check of the issue's path has passed. You open the pull request and write the testing comment. Follow `shared.md` throughout. Your prompt gives the final verdicts word for word, the number of rounds, the full check's result (on L or a version bump), and whether the issue is in a bundle or an unfinished series. One your prompt says is tested early is written up like an issue outside a series: reply `DONE`, and its **Series** line says `Series: tested early, as asked; the "<name>" series review still runs once the last issue is built.`
 
 ## 1. Last tidy-ups
 

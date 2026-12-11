@@ -7,7 +7,7 @@ Read when the start-of-run checks in `coordinate.md` found uncommitted changes, 
 
 **Not unfinished:**
 - an `issue-N` branch whose pull request is open and whose card is in Ready for testing or Done: it waits for the person, or for the merge step;
-- a Building card whose progress comment says `Next: series review`: waiting (see `series.md`, "An interrupted series review");
+- a Building card whose progress comment says `Next: series review`: waiting, unless the person has asked to test it early (see `series.md`, "An interrupted series review");
 - an issue labelled `blocked`: parked; its branch is left alone until the person removes the label;
 - an issue labelled `needs enamel`: it waits for the design system; its branch is left alone until `coordinate.md` part 2 takes it up again;
 - an issue labelled `tests`: idle work, which only /enamelware:tidy resumes; mention it in the report;

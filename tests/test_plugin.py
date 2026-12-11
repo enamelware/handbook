@@ -173,6 +173,10 @@ class Trials(unittest.TestCase):
         for name in ("build.md", "rework.md"):
             self.assertIn('"Unfinished work is saved as it goes"', read("workflow", name))
 
+    def test_one_issue_of_a_series_can_be_tested_early(self):
+        for f in ("workflow/series.md", "workflow/coordinate.md", "workflow/finish.md", "skills/operations/SKILL.md"):
+            self.assertRegex(read(f), r"(test|tested) early", f)
+
 
 class Wording(unittest.TestCase):
     def test_the_commands_go_by_their_plugin_names(self):
