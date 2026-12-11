@@ -89,6 +89,8 @@ Last update: <YYYY-MM-DD HH:MM>
 
 **Checkpoints** (commit to `issue-N` if anything changed, push, then update the progress comment): **plan** (`WIP issue-N: plan`, `--allow-empty`), **code**, **fixes round R**, **pull request open**, **testing comment posted**, **merged**. Work-in-progress commits are `WIP issue-N: <checkpoint>` (no `#`); the one commit on `main` is `Refs #N: <summary>`, made only by the merge step.
 
+**Unfinished work is saved as it goes.** While building or fixing, commit and push `WIP issue-N: in progress, <what>` (a bundle: `WIP issue-N: #M in progress, <what>`) after each piece, at least once per acceptance point or fixed problem, and before any long run, even when tests don't pass yet. When what comes next changes, update the progress comment's `Next:` too. A stop at any moment (a usage limit, a crash) then loses nothing, and the next helper picks up from the branch.
+
 **Every step is safe to repeat.** Before pushing, commenting, labelling or opening anything, check whether it already happened. Never start work while there are uncommitted changes from another issue.
 
 ## The hand-over

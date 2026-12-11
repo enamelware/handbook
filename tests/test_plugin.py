@@ -168,6 +168,11 @@ class Trials(unittest.TestCase):
         self.assertIn("if it made tidy-ups", coordinate)
         self.assertNotIn("push the reviewer's tidy-up", read("workflow", "finish.md"))
 
+    def test_unfinished_work_is_saved_as_it_goes(self):
+        self.assertIn("**Unfinished work is saved as it goes.**", read("workflow", "shared.md"))
+        for name in ("build.md", "rework.md"):
+            self.assertIn('"Unfinished work is saved as it goes"', read("workflow", name))
+
 
 class Wording(unittest.TestCase):
     def test_the_commands_go_by_their_plugin_names(self):

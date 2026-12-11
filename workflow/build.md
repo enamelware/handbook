@@ -22,7 +22,7 @@ You build one issue (or one bundle) on its own branch, write its tests, and hand
 
 ## 3. Build
 
-Build without asking for plan approval. **Write the tests the change needs as you build it**, whatever the size: for each acceptance point that can be checked from the terminal, a test that would fail if the feature broke (the handbook's `enamelware:development`, "Testing"; the repo's naming and SPDX header, and a docstring naming the issue). On S and M no one else writes tests: the reviewer only checks them. Every choice is decided at its level or Blocked (`shared.md`, "Decide or block"). Follow `CLAUDE.md` for anything the repo regenerates after a change.
+Build without asking for plan approval, committing and pushing as you go (`shared.md`, "Unfinished work is saved as it goes"). **Write the tests the change needs as you build it**, whatever the size: for each acceptance point that can be checked from the terminal, a test that would fail if the feature broke (the handbook's `enamelware:development`, "Testing"; the repo's naming and SPDX header, and a docstring naming the issue). On S and M no one else writes tests: the reviewer only checks them. Every choice is decided at its level or Blocked (`shared.md`, "Decide or block"). Follow `CLAUDE.md` for anything the repo regenerates after a change.
 
 **Upgrades.** While building, and again before the hand-over, compare the change with its size's limits. When it crosses them: `enamelware-board label N remove size:S` and `enamelware-board label N add size:M` (or M to L), one comment `Size: S → M. Why: <one line>.` (once, not again on a resume), and the progress comment's `Size:` and `Path:` lines. Sizes only go up.
 
@@ -63,4 +63,4 @@ or the `BLOCKED` line from `shared.md`.
 
 ## On a resume
 
-Your prompt says so. Read the progress comment: it says where it stopped, which column it came from, and the plan. Continue from the last checkpoint; whatever the checkpoint, end with the hand-over. If the progress comment's `Checks passed on:` names a commit and `git diff --quiet <that commit>` shows nothing changed since (no commits but merges of `main`, nothing uncommitted), add a line `Checks still stand on <commit>.` to your reply.
+Your prompt says so. Read the progress comment: it says where it stopped, which column it came from, and the plan. `git log <base>..HEAD` and `git diff <base>` show what is already built, unfinished work included: keep it and carry on from there, never starting again; whatever the checkpoint, end with the hand-over. If the progress comment's `Checks passed on:` names a commit and `git diff --quiet <that commit>` shows nothing changed since (no commits but merges of `main`, nothing uncommitted), add a line `Checks still stand on <commit>.` to your reply.
