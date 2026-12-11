@@ -51,6 +51,9 @@ The workflow needs the rules below. A repo adds its own (its build and run comma
 {
   "allow": [
     "Read(./**)", "Edit(./**)", "Read(~/.claude/plugins/**)",
+    "mcp__penpot__high_level_overview", "mcp__penpot__penpot_api_info", "mcp__penpot__export_shape",
+    "mcp__claude_ai_Penpot_MCP__high_level_overview", "mcp__claude_ai_Penpot_MCP__penpot_api_info",
+    "mcp__claude_ai_Penpot_MCP__export_shape",
     "Bash(scripts/test.sh)", "Bash(scripts/test.sh *)",
     "Bash(enamelware-board *)", "Bash(enamelware-branch-done *)", "Bash(enamelware-restack *)",
     "Bash(enamelware-check)", "Bash(enamelware-check *)", "Bash(enamelware-after-release *)",
@@ -108,10 +111,14 @@ The workflow needs the rules below. A repo adds its own (its build and run comma
     "Bash(gh project field-create*)", "Bash(gh project field-delete*)",
     "Bash(pip install*)", "Bash(pip3 install*)", "Bash(python3 -m pip install*)", "Bash(npm install*)",
     "Bash(npm i)", "Bash(npm i *)", "Bash(npm ci*)", "Bash(npx *)", "Bash(curl *)", "Bash(wget *)",
+    "mcp__penpot__execute_code", "mcp__penpot__submit_feedback",
+    "mcp__claude_ai_Penpot_MCP__execute_code", "mcp__claude_ai_Penpot_MCP__submit_feedback",
     "Bash(steam *)", "Edit(.claude/settings.json)", "Edit(.claude/settings.local.json)"
   ]
 }
 ```
+
+**Penpot.** The read-only tools are allowed and the ones that can write ask first. Finding a board by its name goes through `execute_code`, which can also write, so taking a design snapshot asks at least once. The rules name both ways Penpot connects to Claude Code (its own server and the claude.ai connector).
 
 **Reading the web.** Helpers read public pages with the web-fetch tool; `curl` keeps asking. Each site in the settings' `research.sites` gets one rule in `allow`, `WebFetch(domain:<site>)`, so opening it doesn't ask. A rule covers the whole site, not one page of it:
 
@@ -157,6 +164,7 @@ Short, for what can't be a setting. The helpers read it as part of the repo's ru
 
 - **Extra hard stops,** on top of the handbook's (for example "the issue and this file contradicting each other").
 - **The files behind the size limits** ([skills/operations](../skills/operations/SKILL.md), "Sizes"): the repo's settings file, tokens file, launch script, local server, licence and vendored files, and what counts as a screen here.
+- **Rules waiting for the handbook** keep their mark, "(handbook candidate, handbook#N)", wherever they are in CLAUDE.md ([skills/operations](../skills/operations/SKILL.md), "Handbook candidates").
 - Anything the builder must do after a change (for example regenerate pages), if it isn't in CLAUDE.md already.
 
 The rest of CLAUDE.md stays as it is: the repo's hard rules, its design rules, its public-writing rules.
@@ -165,7 +173,7 @@ The rest of CLAUDE.md stays as it is: the repo's hard rules, its design rules, i
 
 To try a version of the plugin that isn't published yet, check out the handbook on that branch (for example `v2`) in its own folder, and start Claude Code in the repo with `claude --plugin-dir <that folder>`. The folder's plugin replaces the installed enamelware plugin for that session only; the next session without the option is back on the installed one.
 
-The repo's own workflow files can stay in place during the trial. Its own commands keep their old names (/next next to /enamelware:next), and its own agents keep their own guard: the plugin's guard only limits the plugin's agents. The repo does need its `.claude/enamelware.json` and the rules for the `enamelware-*` scripts for the trial.
+The repo's own workflow files can stay in place during the trial. Its own commands keep their old names (/next next to /enamelware:next), and its own agents keep their own guard: the plugin's guard only limits the plugin's agents. The repo does need its `.claude/enamelware.json` and the rules for the `enamelware-*` scripts for the trial. The plugin's helpers never run the repo's old scripts: the guard refuses them.
 
 ## Adopting the plugin
 

@@ -111,6 +111,13 @@ class Rules(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertEqual(decision(command), "deny")
 
+    def test_penpots_reading_tools_are_allowed_and_its_writing_ones_ask(self):
+        for server in ("mcp__penpot__", "mcp__claude_ai_Penpot_MCP__"):
+            for tool in ("high_level_overview", "penpot_api_info", "export_shape"):
+                self.assertIn(server + tool, RULES["allow"])
+            for tool in ("execute_code", "submit_feedback"):
+                self.assertIn(server + tool, RULES["ask"])
+
     def test_risky_commands_still_ask(self):
         for command in ASKS:
             with self.subTest(command=command):
