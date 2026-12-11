@@ -10,7 +10,7 @@ Each kind of information has one home. This is the list of tools Enamelware uses
 | Claude Code | Building, testing, writing issues, moving cards | The work itself, inside one repo at a time | Product decisions (see [skills/decisions](../skills/decisions/SKILL.md)) |
 | Working docs in claude.ai | The discovery and delivery backlogs, drafts, research, review notes | Work not yet on GitHub | Anything that ships |
 | Design canvases in claude.ai | Explorations, mood boards, mockups to react to | Nothing once a direction is chosen: the choice is recorded in a repo | Specs |
-| Penpot (planned) | Mockups that become the spec for a screen | Approved screen designs, snapshotted into issues | Tokens and components, which stay in Enamel's repo |
+| Penpot | Mockups that become the spec for a screen ([skills/design](../skills/design/SKILL.md), "Penpot"). Its read-only tools are allowed; the tools that write ask first | App screens, snapshotted into issues | Tokens and components, which Enamel's repo is the source of truth for |
 | GitHub Pages (planned) | The published style guide | Nothing new: it shows what Enamel's repo holds | Content of its own |
 | Memory (chat and Claude Code) | Personal working context for one actor | Nothing: rules found there move to the handbook or a repo | Organisational rules |
 

@@ -87,7 +87,7 @@ The commands ship with this plugin, together with the workflow they run, the hel
 
 | Command | Does |
 | --- | --- |
-| /enamelware:draft | Turns a pasted spec into one or more issues in Drafted. Never builds. A paste that is only a spec counts as the go-ahead to draft |
+| /enamelware:draft | Turns a pasted spec into one or more issues in Drafted. Never builds. A paste that is only a spec counts as the go-ahead to draft. An item with a "Design: <page> / <board name>" line gets that board's snapshot, and "design #N: <page> / <board name>" adds one to an issue already on the board |
 | /enamelware:next | First merges the pull requests of cards moved to Done and resumes unfinished work, then builds one issue: More to do first, then Ready for dev, ending with an open pull request. The main session only coordinates: it runs the merge step, picks the issue, moves cards and reports, while every build, fix, review and finish runs in a fresh helper started for that one job |
 | /enamelware:next all, /enamelware:next N | Builds in batches until both columns are empty, or N issues, coordinated the same way. Never stops to ask: blocked issues are labelled and skipped |
 | /enamelware:tidy | Idle work: test improvements, then refactor proposals filed as Drafted issues |

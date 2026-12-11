@@ -1,6 +1,6 @@
 ---
 name: design
-description: Enamelware's design principles, accessibility standard and how tools use Enamel. Use when designing, building or reviewing anything users see: screens, components, layout, focus, motion, colour, type, contrast, touch targets, controller hints, text entry, or a mockup. Enamel's DESIGN.md holds the tokens and components themselves.
+description: Enamelware's design principles, accessibility standard and how tools use Enamel. Use when designing, building or reviewing anything users see: screens, components, layout, focus, motion, colour, type, contrast, touch targets, controller hints, text entry, a mockup, or anything in Penpot. Enamel's DESIGN.md holds the tokens and components themselves.
 ---
 
 # Design
@@ -17,6 +17,33 @@ Every Enamelware tool is styled with Enamel, the shared design system. This skil
 - Every screen is built from Enamel's components and tokens before any new CSS is written.
 - When Enamel lacks something, the gap is filed and fixed in Enamel, never styled inside an app. One issue per gap goes in Enamel's repo, in Drafted, labelled "gap" and linked to the app's issue, which gets "needs enamel" and waits. An app's work never writes to Enamel's files.
 - Enamel's [DESIGN.md](https://github.com/enamelware/enamel/blob/main/DESIGN.md) holds the detailed rules: tokens, the spacing grid, sizing and scaling, type, focus, motion and accents. Its style guide shows them live.
+
+## Penpot
+
+Enamelware has one Penpot team, "Enamelware", with a project per product.
+
+| File | Holds | Who can see it |
+| --- | --- | --- |
+| "Enamel - Design System" | Enamel's tokens and components. No full app screens, unless one is asked for as a usage example | Public: a View mode link, and a .penpot export attached to each Enamel release |
+| "Enamel - Explorations" | New components being tried | Private |
+| One per app, named just the app's name (Kettle Video's is "Kettle Video - App" today) | The app's screens, one page per feature or flow, plus its brand and Steam artwork pages | Private |
+
+- **Boards are named "Screen / State".** Only a board whose name ends in [Ready] may be snapshotted into an issue.
+- **The repo is the truth for the design system.** Its Penpot file is updated from the repo after each release, with every difference flagged.
+- **Penpot is the truth for app screens,** up to the snapshot: builds and reviews use the snapshot in the issue, never Penpot live.
+- **New components start in the explorations file.** One that works becomes a design system issue.
+
+### Snapshots
+
+A snapshot is how a design reaches an issue: a folder per design under the repo's `docs/designs/`, holding the board's image and a `design.md`, which gives:
+
+- the components, by their design system names;
+- the layout in words;
+- every text, exactly as written;
+- the states shown;
+- anything the design system lacks.
+
+What to check before committing one: [skills/development](../development/SKILL.md), "Testing". How /enamelware:draft takes one: [skills/operations](../operations/SKILL.md), "Commands".
 
 ## Accessibility
 

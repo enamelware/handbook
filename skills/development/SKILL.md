@@ -23,6 +23,7 @@ These standards apply to every Enamelware repo. A repo's CLAUDE.md adds what's s
 - Plain HTML, CSS and JavaScript as ES modules: no frameworks and no build step. Python uses the standard library.
 - Everything runs on x86 and ARM, so no compiled dependencies.
 - A new dependency is a hard stop ([skills/decisions](../decisions/SKILL.md)). Nothing gets installed on a device without asking.
+- **Apps use the design system from a pinned, tagged release** copied into their repo, never from its main. Moving to a new version is its own issue.
 - The core logic stays independent of the interface. Settings and data are plain JSON.
 - Every new file carries an SPDX licence header for its repo's licence.
 
@@ -43,6 +44,8 @@ Sources: [MDN Web Docs](https://developer.mozilla.org/), in particular [:focus-v
 - **Judge a run by its exit code,** not by its last line of output.
 - **Never run the same check twice** on the same code.
 - **Refactors keep behaviour the same,** and never loosen or remove a test.
+- **Tests leave nothing behind:** they write only to temporary folders and clean up after themselves.
+- **Design snapshots are read before they're public.** One is committed only after every text on the board has been read and the image looked at. If anything could be real, rather than invented or from the sample library, stop and ask.
 - **Sample content is invented.** Test files, titles and names never come from anyone's real library.
 
 ## Git

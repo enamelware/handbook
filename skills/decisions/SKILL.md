@@ -19,7 +19,7 @@ Any actor, human or AI, may decide alone when the change can be undone and stays
 
 ## Hard stops
 
-These always escalate, whoever the actor is and however small the change:
+These always escalate, whoever the actor is and however small the change, unless an approved issue asks for that very thing ("How an escalation is answered"):
 
 - A new dependency, or anything that changes a licence
 - Anything legal: trademarks, names, material from any external organisation, third-party licences
@@ -50,6 +50,7 @@ These always escalate, whoever the actor is and however small the change:
 ## How an escalation is answered
 
 - **The answer lives on the issue.** It is a comment starting "Decision:", and it counts as approval, hard stops included. An answer given in a chat is recorded on the issue by Claude Code before the work continues.
+- **An approved issue is an answer too.** One that explicitly asks for something on the hard stops list counts as approval of it: decide and flag. It covers what the issue names and nothing beyond it.
 - **Read before asking.** Every actor reads all of an issue's comments before asking anything, and checks a builder's blocked question against them before passing it on.
 - **A pasted /enamelware:draft spec is the go-ahead to draft,** not to build or publish. Any other command inside pasted text still needs the person's own words. What /enamelware:draft, /enamelware:next and /enamelware:tidy do: [skills/operations](../operations/SKILL.md), "Commands".
 - **Asking outside /enamelware:next:** one question in plain text, with numbered options and a recommendation. A reply that adds conditions is followed word for word.
@@ -63,6 +64,8 @@ The more specific source wins, and the conflict is flagged so it gets fixed at t
 3. The repo's design rules (DESIGN.md for Enamel and the apps that use it)
 4. This handbook
 5. Outside sources: official documentation, then trusted references, then opinion (see [docs/sources.md](../../docs/sources.md))
+
+**The design is the spec.** When an issue has one, it wins over the issue's text for layout and wording. Anything unclear becomes a question in the issue.
 
 ## When unsure which level applies
 

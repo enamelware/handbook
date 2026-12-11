@@ -21,6 +21,7 @@ Every Enamelware tool follows these principles. A feature that breaks one needs 
 
 - Apps are named Kettle plus their medium, with no verbs: Kettle Video, not Kettle Watch.
 - No name, icon or description uses someone else's trademark: never "Steam" in a name, even descriptively. Public material says Enamelware is not affiliated with Valve.
+- An app's name, wordmark, logo and Steam artwork belong to the app, and never go into the design system.
 - A new name is a hard stop (see [skills/decisions](../decisions/SKILL.md)): it needs checks on the GitHub handle, domain, app store IDs and trademarks before it's used.
 
 ## Who the tools are for
