@@ -146,8 +146,11 @@ COMMITS = {"reviewer"}
 WIP_MESSAGE = re.compile(r"WIP issue-\d+: [^\n]+")
 
 # Anything the shell could expand into a different word, smuggling in an
-# option the checks below never saw: variables, braces, wildcards, escapes.
-SHELL_EXPANSION = re.compile(r"[$\\{}*?\[\]]")
+# option the checks below never saw: variables, braces, wildcards, escapes,
+# and (at the start of a word) the home folder. Only outside quotes: inside
+# them a search pattern is one argument, except for variables in "...".
+SHELL_EXPANSION = set("$\\{}*?[]")
+VARIABLE = re.compile(r"\$[A-Za-z0-9_{(\[@*#?$!-]")
 
 # Global git options that take the next word as their value.
 GIT_VALUE_FLAGS = {"-c", "-C", "--git-dir", "--work-tree", "--namespace", "--exec-path"}
@@ -252,13 +255,18 @@ def refuse_for(role, project, why):
 
 def shell_parts(command):
     """What the shell would do beyond running one plain command, outside
-    quotes: a set of "chain", "subshell", "redirect", "expansion" and
-    "unreadable". Quoted text (a title with a ";" in it) counts as text,
-    except $(...) and backticks, which run inside double quotes too."""
+    quotes: a set of "chain", "subshell", "redirect", "expansion" (a variable),
+    "rewrites" (anything in SHELL_EXPANSION) and "unreadable". Quoted text (a
+    title with a ";" in it, a search pattern) counts as text, except for
+    variables, $(...) and backticks, which work inside double quotes too."""
     found, quote, i, word_start = set(), "", 0, True
     while i < len(command):
         c, two = command[i], command[i:i + 2]
         here_starts, word_start = word_start, False
+        if not quote and (c in SHELL_EXPANSION or (c == "~" and here_starts)):
+            found.add("rewrites")
+        elif quote == '"' and VARIABLE.match(command, i):
+            found.add("rewrites")
         if quote == "'":
             if c == "'":
                 quote = ""
@@ -450,8 +458,9 @@ def commit_ok(role, words, project):
 
 def check_checker_bash(role, command, project):
     words = check_plain(role, command, project)
-    if SHELL_EXPANSION.search(command):
-        refuse_for(role, project, "no $ variables, braces, wildcards or backslashes.")
+    if "rewrites" in shell_parts(command):
+        refuse_for(role, project, "no $ variables, braces, wildcards, ~ or backslashes outside quotes. Put a "
+                   "search pattern in single quotes: git log -5 --grep='a.*b'.")
     if role in RUNS_TESTS and any(re.fullmatch(p, command) for p in RUN_TESTS):
         return
     if read_only_git_ok(words) or peek_ok(words) or issue_view_ok(words):

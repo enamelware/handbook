@@ -87,6 +87,18 @@ REFUSED_FOR_ALL = [
     "cat CLAUDE.md", "python3 -c 'print(1)'", "",
 ]
 
+QUOTED = [
+    "git log --grep='a.*b|c?[d]{2}'", "git log --grep='one; two && three > four'", 'git log --grep="(a|b)$"',
+    "git log --grep='$HOME `x` $(y)'", 'git log --grep="say \\"hi; you\\""', "git log --grep=it\"'\"s", "git diff -- 'tests/*.py'",
+    "git show 'HEAD~1:a b.md'", "git show HEAD~1",
+]
+NOT_REALLY_QUOTED = [
+    'git log --grep="$HOME"', 'git log --grep="$(date)"', 'git log --grep="`date`"', 'git log --grep="$1"',
+    'git log --grep="$[1+1]"', "git log --grep='a'*", "git log --grep='a'; date", "git log --grep='a' | cat",
+    "git log --grep='a'\\''; date'", "git log --grep=$'a'", "git diff -- ~/x", 'git log --grep="a" > "b"',
+    "git log '--output=x'",
+]
+
 ISSUE_LISTS_ALLOWED = [
     "gh issue list", "gh issue list --state open", "gh issue list --state all --label refactor --limit 200",
     "gh issue list --state open --json number,title,labels,body --limit 100",
@@ -117,6 +129,15 @@ class GuardCases:
     def test_everything_else_is_refused_for_every_agent(self):
         for role in ALL_ROLES:
             for command in REFUSED_FOR_ALL:
+                with self.subTest(role=role, command=command):
+                    self.assertEqual(self.bash(role, command), 2)
+
+    def test_a_quoted_pattern_is_one_argument(self):
+        for role in ALL_ROLES:
+            for command in QUOTED:
+                with self.subTest(role=role, command=command):
+                    self.assertEqual(self.bash(role, command), 0)
+            for command in NOT_REALLY_QUOTED:
                 with self.subTest(role=role, command=command):
                     self.assertEqual(self.bash(role, command), 2)
 
