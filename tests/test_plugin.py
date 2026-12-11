@@ -159,6 +159,16 @@ class Coordinator(unittest.TestCase):
             self.assertNotRegex(read(f), r"[Rr]un `?scripts/test\.sh", f)
 
 
+class Trials(unittest.TestCase):
+    """What the trials showed the workflow must say."""
+
+    def test_the_coordinator_commits_and_pushes_what_the_checkers_leave(self):
+        coordinate = read("workflow", "coordinate.md")
+        self.assertIn("before the reviewer starts", coordinate)
+        self.assertIn("if it made tidy-ups", coordinate)
+        self.assertNotIn("push the reviewer's tidy-up", read("workflow", "finish.md"))
+
+
 class Wording(unittest.TestCase):
     def test_the_commands_go_by_their_plugin_names(self):
         for f in WORKFLOW_TEXT + files("bin") + ["README.md", "docs/repo-setup.md", "docs/tools.md"] + [

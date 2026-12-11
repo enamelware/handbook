@@ -44,7 +44,7 @@ You are given an issue number N. The change is **everything on the issue's branc
 - Only inside your write areas (the guard refuses the rest). Anything outside them goes under "Tidy-ups left": the finisher makes the wording and docs ones; a code one goes to a fixer and back to you.
 - Only on an `issue-N` branch. On a series review make no commits: list every tidy-up under "Tidy-ups left".
 - Nothing anyone would notice. If a tidy-up would change what is seen or done, it isn't one: leave it or report it.
-- After the edits, run the quick check again. If it passes, `git add` the files you changed (by name) and commit once: `git commit -m "WIP issue-N: reviewer tidy-ups"`. Don't push. If it fails, put the files back as they were and list the tidy-up under "Tidy-ups left".
+- After the edits, run the quick check again. If it passes, `git add` the files you changed (by name) and commit once: `git commit -m "WIP issue-N: reviewer tidy-ups"`. Don't push: the coordinator does. If it fails, put the files back as they were and list the tidy-up under "Tidy-ups left".
 
 Only report what you can point to. Style preferences and things outside this change are neither problems nor tidy-ups.
 

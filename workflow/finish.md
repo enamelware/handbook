@@ -7,7 +7,7 @@ Every check of the issue's path has passed. You open the pull request and write 
 
 ## 1. Last tidy-ups
 
-On `issue-N` (`git switch issue-N`): push the reviewer's tidy-up commit if it made one (`git push`), and write `Checks passed on: <git log -1 --format=%h>, <the agents>` in the progress comment. Then make any "Tidy-ups left" that are **wording or docs only** (text files: `.md`, `.txt`). **Never change code after a PASS**, not even a comment in it: a code tidy-up still left is skipped and named in the testing comment. If you changed anything, run the quick check with the issue's check names, commit `WIP issue-N: checked` and push. A tidy-up that makes the quick check fail is left out and named in the comment.
+On `issue-N` (`git switch issue-N`): write `Checks passed on: <git log -1 --format=%h>, <the agents>` in the progress comment. Then make any "Tidy-ups left" that are **wording or docs only** (text files: `.md`, `.txt`). **Never change code after a PASS**, not even a comment in it: a code tidy-up still left is skipped and named in the testing comment. If you changed anything, run the quick check with the issue's check names, commit `WIP issue-N: checked` and push. A tidy-up that makes the quick check fail is left out and named in the comment.
 
 ## 2. The pull request (checkpoint "pull request open")
 
