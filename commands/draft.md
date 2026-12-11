@@ -12,7 +12,7 @@ $ARGUMENTS
 
 Follow `CLAUDE.md` (its "Public writing" section, if it has one, and "Workflow in this repo"), `.claude/enamelware.json`, and the handbook's `enamelware:operations` skill ("Handing work to Claude Code", "Sizes"). **Do not build anything, create branches or edit project files.** This command only writes issues, and saves design snapshots ("Designs" below). A pasted spec is the go-ahead to draft, nothing more (`enamelware:decisions`, "How an escalation is answered").
 
-1. **Board.** Changes only through `enamelware-board`. One plain command at a time: no `&&`, `;` or pipes. **This repo only:** the board is shared with other repos; create, link and move only this repo's issues. `enamelware-board list` leaves the others out, and `gh issue` without `--repo` stays here; never pass `--repo` or follow a link to act on another repo's issue.
+1. **Board.** Changes only through `enamelware-board`. One plain command at a time: no `&&`, `;` or pipes. **This repo only:** the board is shared with other repos; create, link and move only this repo's issues. `enamelware-board list` leaves the others out, and `gh issue` without `--repo` stays here; never pass `--repo` or follow a link to act on another repo's issue. The one exception: something an item needs that the design system lacks is filed with `enamelware-board gap` ("Designs" below, step 5).
 
 2. **Items.** A line with only `===` on it separates items: split there, ignore empty ones, and take each through steps 3 to 5 in order. Otherwise the whole text is one item.
 
@@ -55,4 +55,4 @@ Mockups live in one private Penpot file, named in the settings (`design.penpotFi
 5. **Link it.**
    - A new issue: the **Design** heading in its body (step 4).
    - `design #N`: a comment on the issue headed **Design**, with the same link line and a one-line summary of the board (`gh issue comment N --body-file <file>`). The card stays where it is.
-   - Anything under "Not in the design system": one more comment, `Design system gap: <what the design uses that it lacks>.`, the `needs enamel` label (`enamelware-board label N add "needs enamel"`), and a line in the reply.
+   - Anything under "Not in the design system": one issue per gap in the design system's repo, filed only with `enamelware-board gap N "<the gap, in a few words>" <file>` (the file says what is needed, where and what it should do), which links the two and labels this one `needs enamel`; and a line in the reply. Never write to the design system's files.

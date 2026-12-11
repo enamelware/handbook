@@ -60,6 +60,10 @@
     "role": "downstream",
     "draftBringIn": false
   },
+  "designSystem": {
+    "name": "Enamel",
+    "repo": "enamelware/enamel"
+  },
   "design": {
     "penpotFile": "Enamel - Explorations"
   },

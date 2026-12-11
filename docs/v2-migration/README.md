@@ -18,6 +18,16 @@ Drafts for switching each repo to the workflow in the plugin. Nothing here is ap
 | Scripts | `scripts/board.sh`, `branch-done.sh`, `forget-note.sh`, `peek.sh` | the same, and `scripts/restack.sh` |
 | Tests of moved files (now in the handbook's `tests/`) | `tests/test_agent_guard.py`, `test_board_script.py`, `test_board_pull_requests.py`, `test_pr_permissions.py` | `tests/test_agent_guard.py`, `test_board_script.py`, `test_merge_step.py`, `test_restack.py`, `test_pr_refused.py` |
 
+## Enamel's standing list of gaps
+
+Each gap is now its own issue in Enamel, labelled `gap` (`enamelware-board gap` files it). At Enamel's switch-over:
+
+1. Read Enamel's [#7](https://github.com/enamelware/enamel/issues/7) and its comments again, and file one issue in Drafted, labelled `gap`, for each gap still open. On 11 December 2026 there are two:
+   - **A message that stands on its own:** a block of text outside any row saying something went wrong (found by Kettle Video's folder choice screens).
+   - **Tokens for font weights and a tight line height** (found by the Penpot design system file).
+2. Close #7, with a comment naming the new issues.
+3. Point what names #7 at them: Enamel's `CLAUDE.md` and `docs/penpot.md`. The `gaps` label goes once nothing uses it.
+
 ## What each repo changes
 
 - **`.claude/settings.json`:** the rules for `scripts/board.sh`, `branch-done.sh`, `forget-note.sh`, `peek.sh` (and Enamel's `restack.sh`) become the `enamelware-*` rules in [repo-setup.md](../repo-setup.md), with the other new workflow rules there (reading the plugin's folder, `git revert`, `git ls-remote`, Enamel's merge rules for Kettle Video). Kettle Video drops its `PreToolUse` hook (the plugin's guard does it now); Enamel drops its `git push *:*` ask rule (the guard asks instead, without the warning).

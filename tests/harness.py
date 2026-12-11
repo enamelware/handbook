@@ -58,8 +58,21 @@ def jq(value, expr):
 
 if args[:2] == ["project", "item-list"]:
     print(json.dumps(state["board"]))
-elif args[:2] in (["project", "item-add"], ["project", "item-edit"]):
+elif args[:2] == ["project", "item-add"]:
+    if opt("--jq") == ".id": print("ADDED-" + opt("--url").rsplit("/", 1)[1])
+elif args[:2] == ["project", "item-edit"]:
     pass
+elif args[:2] == ["label", "create"]:
+    pass
+elif args[:2] == ["issue", "list"]:
+    s = opt("--state", "open")
+    print(json.dumps([i for i in state.get("issues", []) if i["repo"] == opt("--repo")
+                      and opt("--label") in i["labels"] and s in (i.get("state", "open"), "all")]))
+elif args[:2] == ["issue", "create"]:
+    number = 500 + len(state.get("issues", []))
+    state.setdefault("issues", []).append({"repo": opt("--repo"), "number": number, "title": opt("--title"),
+                                           "labels": [opt("--label")], "body": opt("--body")}); save()
+    print("https://github.com/%s/issues/%d" % (opt("--repo"), number))
 elif args[:2] == ["api", "graphql"]:
     if state.get("offline"):
         sys.stderr.write("error connecting to api.github.com\n"); sys.exit(1)

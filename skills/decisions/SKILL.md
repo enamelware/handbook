@@ -14,7 +14,7 @@ Any actor, human or AI, may decide alone when the change can be undone and stays
 | Level | When | What the actor does | Examples |
 | --- | --- | --- | --- |
 | **Decide** | Reversible, inside the spec, invisible to users or exactly what the spec describes | Decides, and records it in the decision log if a future reader would ask "why?" | How to structure code; test cases; wording of docs and reports; tidy-ups; picking between two equivalent approaches |
-| **Decide and flag** | Reversible, but someone may disagree, or a rule had to be read one way | Decides, carries on, and says so on the issue (or in the chat reply) with the reason and how to undo it | A default value the spec didn't give; a small visible detail needed to meet the spec; a source that disagrees with a recorded decision (the decision wins); a gap in Enamel, filed as a "needs enamel" issue instead of styled in the app |
+| **Decide and flag** | Reversible, but someone may disagree, or a rule had to be read one way | Decides, carries on, and says so on the issue (or in the chat reply) with the reason and how to undo it | A default value the spec didn't give; a small visible detail needed to meet the spec; a source that disagrees with a recorded decision (the decision wins); a gap in Enamel, filed as an issue there instead of styled in the app |
 | **Escalate** | Hard to undo, outside the spec, or a hard stop below | Stops that piece of work, asks one plain-language question with numbered options and a recommendation, and moves to other work | Everything in the hard stops list |
 
 ## Hard stops

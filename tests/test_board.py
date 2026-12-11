@@ -307,6 +307,81 @@ class PullRequestCases:
         self.assertFalse([c for c in self.calls() if c[:2] == ["pr", "create"]])
 
 
+class Gaps(Repo):
+    """An app that needs something its design system lacks files it there and waits."""
+
+    which = "kettle-video"
+    SYSTEM = "enamelware/enamel"
+
+    def setUp(self):
+        super().setUp()
+        self.set_state({"board": {"items": [card("M1", self.this, 51, "Building"),
+                                            card("E1", self.SYSTEM, 9, "Ready for dev")]}})
+        self.write("gap.md", "What it is: a message that stands on its own.\n")
+
+    def gap(self, title="A message on its own", n="51"):
+        return self.run_bin("enamelware-board", "gap", n, title, "gap.md")
+
+    def edits(self):
+        return [c for c in self.calls() if c[:2] == ["project", "item-edit"]]
+
+    def test_one_issue_in_the_design_systems_repo_in_drafted_linked_both_ways(self):
+        r = self.gap()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        filed = self.state()["issues"]
+        self.assertEqual([(i["repo"], i["title"], i["labels"]) for i in filed], [(self.SYSTEM, "A message on its own", ["gap"])])
+        self.assertIn("a message that stands on its own", filed[0]["body"])
+        self.assertIn(f"{self.this}#51", filed[0]["body"])
+        self.assertIn("ADDED-500", self.edits()[0])
+        self.assertIn(self.settings["board"]["statusOptions"]["Drafted"], self.edits()[0])
+        self.assertIn(f"{self.SYSTEM}#500", self.state()["comments"]["51"][0]["body"])
+        label = [c for c in self.calls() if c[:2] == ["issue", "edit"]][0]
+        self.assertEqual(label[2:], ["51", "--repo", self.this, "--add-label", "needs enamel"])
+
+    def test_running_it_again_files_nothing_twice(self):
+        self.gap()
+        r = self.gap(title="a message on its own")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("already filed", r.stdout)
+        self.assertEqual(len(self.state()["issues"]), 1)
+        self.assertEqual(len(self.state()["comments"]["51"]), 1)
+
+    def test_one_issue_per_gap(self):
+        self.gap()
+        self.gap(title="A wider badge")
+        self.assertEqual(len(self.state()["issues"]), 2)
+        self.assertEqual(len(self.state()["comments"]["51"]), 2)
+
+    def test_a_gap_already_on_its_way_keeps_its_column(self):
+        state = self.state()
+        state["issues"] = [{"repo": self.SYSTEM, "number": 9, "title": "A message on its own", "labels": ["gap"]}]
+        self.set_state(state)
+        self.assertEqual(self.gap().returncode, 0)
+        self.assertEqual(self.edits(), [])
+
+    def test_the_design_system_is_the_one_the_settings_name(self):
+        import json
+        self.settings["designSystem"]["repo"] = "someone/else"
+        self.write(".claude/enamelware.json", json.dumps(self.settings))
+        self.gap()
+        self.assertEqual(self.state()["issues"][0]["repo"], "someone/else")
+
+    def test_refused_without_a_file_or_a_number(self):
+        self.assertEqual(self.gap(n="x").returncode, 2)
+        self.assertEqual(self.run_bin("enamelware-board", "gap", "51", "t", "none.md").returncode, 2)
+        self.assertEqual(self.calls(), [])
+
+
+class TheDesignSystemItself(Repo):
+    which = "enamel"
+
+    def test_files_no_gaps_on_itself(self):
+        self.write("gap.md", "x\n")
+        r = self.run_bin("enamelware-board", "gap", "5", "t", "gap.md")
+        self.assertEqual(r.returncode, 2)
+        self.assertIn("this repo is the design system", r.stderr)
+
+
 class KettleVideoBoard(BoardCases, Repo):
     which = "kettle-video"
 

@@ -6,6 +6,7 @@
 # requests, so one narrow permission rule covers them. It only ever reads,
 # moves, labels or closes cards whose issue belongs to this repo, and only
 # opens, merges or retargets this repo's pull requests from issue branches.
+# The one exception is "gap", which files an issue in the design system's repo.
 # The repo and the board come from .claude/enamelware.json ("repo", "board").
 # The board can be shared with other repos: their cards, and draft cards with
 # no issue behind them, are never listed or touched.
@@ -19,6 +20,12 @@
 #   enamelware-board merged N COMMIT          for a merged issue with no progress comment (built
 #                                             outside /enamelware:next): post a short "Merged"
 #                                             comment, once; with one, only says so
+#   enamelware-board gap N TITLE FILE         issue N needs something the design system lacks: file
+#                                             one issue for it in the design system's repo
+#                                             (settings: "designSystem.repo"), in Drafted,
+#                                             labelled "gap", FILE as its text; link the two and
+#                                             label N "needs enamel". Reuses an open gap issue of
+#                                             the same title
 #   enamelware-board prs                      open pull requests: number, branch, base, issues,
 #                                             and "merge" or what it waits for
 #   enamelware-board pr N                     the line of "prs" for issue N's pull request
@@ -112,6 +119,39 @@ for card in (issue.get("projectItems") or {}).get("nodes") or []:
         sys.exit(0)
 sys.exit(1)
 ' "$NUMBER" "$OWNER"
+}
+
+# Makes sure repo $1 has label $2 (gh fails when it is already there).
+ensure_label() {
+    gh label create "$2" --repo "$1" --description "$3" >/dev/null 2>&1 || true
+}
+
+# The number of repo $1's issue labelled $2 titled $3, if there is one in state $4.
+issue_titled() {
+    gh issue list --repo "$1" --label "$2" --state "$4" --limit 500 --json number,title | python3 -c '
+import json, sys
+for issue in json.load(sys.stdin):
+    if issue["title"].strip().lower() == sys.argv[1].strip().lower():
+        print(issue["number"])
+        break
+' "$3"
+}
+
+# Files an issue in repo $1: label $2, title $3, text from file $4 and a link
+# to this repo's issue $5. Prints its number.
+file_issue() {
+    local text url
+    text="$(cat "$4")
+
+Found by $REPO#$5."
+    url="$(gh issue create --repo "$1" --title "$3" --label "$2" --body "$text")" || return 1
+    [[ "$url" =~ /issues/([0-9]+)$ ]] || fail "couldn't read the new issue's number: $url"
+    echo "${BASH_REMATCH[1]}"
+}
+
+# Comments $2 on this repo's issue $1, unless a comment already starts with it.
+comment_once() {
+    [ -n "$(comment_id "$1" "$2")" ] || gh issue comment "$1" --repo "$REPO" --body "$2" >/dev/null
 }
 
 # This repo's pull requests in one state, as JSON.
@@ -247,6 +287,40 @@ Merged into main as $3." >/dev/null
             echo "#$2 Merged comment posted"
         fi
         ;;
+    gap)
+        [ "$#" -eq 4 ] || fail "usage: enamelware-board gap N TITLE FILE"
+        issue_number "$2"
+        [ -n "$3" ] || fail "the gap needs a title"
+        [ -f "$4" ] || fail "no such file: $4"
+        system="$(need designSystem.repo)"
+        [ "$system" != "$REPO" ] || fail "this repo is the design system: write an ordinary issue here instead"
+        ensure_label "$system" gap "Something an app needs that the design system lacks"
+        gap="$(issue_titled "$system" gap "$3" open)"
+        if [ -n "$gap" ]; then
+            found="already filed as"
+        else
+            gap="$(file_issue "$system" gap "$3" "$4" "$2")" || fail "couldn't file the gap in $system"
+            found="filed as"
+        fi
+        card="$(gh project item-add "$NUMBER" --owner "$OWNER" --url "https://github.com/$system/issues/$gap" --format json --jq .id)"
+        column="$(items_json | python3 -c '
+import json, sys
+for item in json.load(sys.stdin)["items"]:
+    content = item.get("content") or {}
+    if content.get("repository") == sys.argv[1] and content.get("number") == int(sys.argv[2]):
+        print(item.get("status") or "")
+' "$system" "$gap")"
+        # A gap already on its way keeps its column.
+        if [ -z "$column" ]; then
+            gh project item-edit --project-id "$(need board.projectId)" --id "$card" \
+                --field-id "$(need board.statusFieldId)" \
+                --single-select-option-id "$(need "board.statusOptions.Drafted")" >/dev/null
+        fi
+        ensure_label "$REPO" "needs enamel" "Waits for something missing from the design system"
+        gh issue edit "$2" --repo "$REPO" --add-label "needs enamel" >/dev/null
+        comment_once "$2" "Needs $system#$gap first: something the design system lacks."
+        echo "gap $found $system#$gap; #$2 waits for it (needs enamel)"
+        ;;
     prs)
         [ "$#" -eq 1 ] || fail "usage: enamelware-board prs"
         snapshot
@@ -378,6 +452,6 @@ for pr in json.load(open(sys.argv[1])):
         echo "close-done: $closed closed"
         ;;
     *)
-        fail "usage: enamelware-board list | add N | status N COLUMN | label N add|remove NAME | progress N [FILE] | merged N COMMIT | prs | pr N | pr-open BASE N [M ...] [--note FILE] | pr-merge P FILE | pr-retarget issue-N | close-done"
+        fail "usage: enamelware-board list | add N | status N COLUMN | label N add|remove NAME | progress N [FILE] | merged N COMMIT | gap N TITLE FILE | prs | pr N | pr-open BASE N [M ...] [--note FILE] | pr-merge P FILE | pr-retarget issue-N | close-done"
         ;;
 esac

@@ -15,7 +15,7 @@ Every Enamelware tool is styled with Enamel, the shared design system. This skil
 ## Enamel first
 
 - Every screen is built from Enamel's components and tokens before any new CSS is written.
-- When Enamel lacks something, the gap is filed and fixed in Enamel, never styled inside an app.
+- When Enamel lacks something, the gap is filed and fixed in Enamel, never styled inside an app. One issue per gap goes in Enamel's repo, in Drafted, labelled "gap" and linked to the app's issue, which gets "needs enamel" and waits. An app's work never writes to Enamel's files.
 - Enamel's [DESIGN.md](https://github.com/enamelware/enamel/blob/main/DESIGN.md) holds the detailed rules: tokens, the spacing grid, sizing and scaling, type, focus, motion and accents. Its style guide shows them live.
 
 ## Accessibility

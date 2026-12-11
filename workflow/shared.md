@@ -12,7 +12,7 @@ You were started by /enamelware:next or /enamelware:tidy for one job. Read only 
 - **Secrets:** never run `env`, `printenv`, `set` or anything else that prints the environment. To see whether a token is set, run the tool that uses it and read its own "not set" message.
 - **Reading the web:** public pages with the web-fetch tool, never `curl`; the sites the settings' `research.sites` lists open without asking.
 - The board, progress comments and pull requests only through `enamelware-board`; checks only through `scripts/test.sh`; the other repo only through `enamelware-peek`. Direct `gh pr` commands that change anything are refused.
-- **This repo only.** The board is shared with other repos. Read, change and create only this repo's issues: `enamelware-board list` leaves the others out, and `gh issue` without `--repo` stays here. Never pass `--repo`, and never follow a link to act on another repo's issue.
+- **This repo only.** The board is shared with other repos. Read, change and create only this repo's issues: `enamelware-board list` leaves the others out, and `gh issue` without `--repo` stays here. Never pass `--repo`, and never follow a link to act on another repo's issue. The one exception is `enamelware-board gap` ("A gap in the design system" below).
 - Comments are written to a file in the scratchpad and posted with `gh issue comment N --body-file <file>`.
 - Never ask the person anything and never use the interactive question prompt. Never run `scripts/test.sh full`: /enamelware:next runs it outside any helper.
 - `scripts/test.sh` remembers passes against the exact code; "already passed" counts. Never add `--again` to get round it. Judge every run by its exit code.
@@ -36,6 +36,12 @@ Every choice takes one of the handbook's three levels (`enamelware:decisions`, "
 - **Not stops.** Changes that come from the issue or the design system are in scope, even when they look different; never hardcode a size the design system provides. The workflow's own steps (pushing, opening pull requests, the size label) are not choices to stop on.
 - **The other repo** (`otherRepo` in the settings). When its role is `upstream`, this repo uses a pinned copy of it: never change the pin (`otherRepo.pinFile`) or the copy inside an issue other than "Bring in <name> <version>". If an issue can't be built well without a newer version, say so on the issue, link the upgrade issue ("Needs #M first") and handle it as Blocked. When its role is `downstream`, never change it from here: write what it needs in the notes for testing.
 - **Time limit:** one problem stuck for about 30 minutes without progress is Blocked, with what you found and tried.
+
+## A gap in the design system
+
+When the issue needs something the design system (`designSystem` in the settings) lacks, never style around it, and **never write to the design system's files**. For each gap, one at a time: write what is needed, where, and what it should do (public text, in plain words) to a file, then `enamelware-board gap N "<the gap, in a few words>" <file>`. It files one issue per gap in the design system's repo, in Drafted, linked to this one, and labels this one `needs enamel`.
+
+This issue then **waits**: save the work as for Blocked below (commit, push, back to `main`), but with no question and no `blocked` label. Update the progress comment (`Next: waits for <repo>#M`) and reply `BLOCKED: #N <title> — waits for <repo>#M`. A repo that is itself the design system has no gaps to file: what its issue doesn't ask for is a hard stop.
 
 ## Blocked
 

@@ -59,6 +59,10 @@
     "pinFile": "ENAMEL_PIN",
     "bringInLabel": "brand"
   },
+  "designSystem": {
+    "name": "Enamel",
+    "repo": "enamelware/enamel"
+  },
   "design": {
     "penpotFile": "Kettle Video - App"
   },
