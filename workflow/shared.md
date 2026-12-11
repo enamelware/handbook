@@ -7,13 +7,24 @@ You were started by /enamelware:next or /enamelware:tidy for one job. Read only 
 
 ## Commands
 
-- One plain command at a time: no `&&`, `;` or pipes, no `cd`, no `export`, no `git -C`. Filter output in a separate step or with the built-in tools.
+- **One plain command per Bash call**, run from this repo's folder: no `&&`, `;`, pipes, subshells, `$(...)`, `>`, `cd`, `export` or `git -C`. The plugin's guard refuses them and says what to do instead: follow it and carry on. Filter long output with Read or Grep; a commit message of more than one line goes in a file in the scratchpad (`git commit -F <file>`).
+- **The plugin's scripts are the only ones to use:** enamelware-board, enamelware-branch-done, enamelware-restack, enamelware-forget-note and enamelware-peek. A repo may still hold older copies of its own (`scripts/board.sh` and the like): never run them.
+- **Secrets:** never run `env`, `printenv`, `set` or anything else that prints the environment. To see whether a token is set, run the tool that uses it and read its own "not set" message.
+- **Reading the web:** public pages with the web-fetch tool, never `curl`; the sites the settings' `research.sites` lists open without asking.
 - The board, progress comments and pull requests only through `enamelware-board`; checks only through `scripts/test.sh`; the other repo only through `enamelware-peek`. Direct `gh pr` commands that change anything are refused.
 - **This repo only.** The board is shared with other repos. Read, change and create only this repo's issues: `enamelware-board list` leaves the others out, and `gh issue` without `--repo` stays here. Never pass `--repo`, and never follow a link to act on another repo's issue.
 - Comments are written to a file in the scratchpad and posted with `gh issue comment N --body-file <file>`.
 - Never ask the person anything and never use the interactive question prompt. Never run `scripts/test.sh full`: /enamelware:next runs it outside any helper.
 - `scripts/test.sh` remembers passes against the exact code; "already passed" counts. Never add `--again` to get round it. Judge every run by its exit code.
 - Tracked files are deleted with `git rm`; your own memory notes only with `enamelware-forget-note`, never `rm`.
+
+## Outside services
+
+For a change that calls a service outside the repo (an API, a website, a command-line service):
+
+- **Check, never remember.** Before the hand-over, compare every call with the service's own documentation or source code: its address, parameters, sign-in, the form of its answers and its errors. The progress comment's `Outside services:` line says which page each was checked against.
+- **Needs the person's credentials:** when what the change depends on can't be reached without signing in as the person, stop early instead of working out from outside how the service behaves. It is **Blocked**: ask the person to run one specific command, say which folder to run it in, and paste what it prints. The command must not print the secret itself.
+- **Secrets when things go wrong:** an error, a retry, a redirect, a log or a message never shows a secret or sends it anywhere else, and tests cover that.
 
 ## Decide or block
 
@@ -37,11 +48,11 @@ Nothing goes to `main` and no pull request opens. Keep the work:
 
 ## The progress comment
 
-One per issue, first line `<!-- kettle-progress -->`, edited in place, never posted twice. Read it with `enamelware-board progress N`; write the whole body to a file and run `enamelware-board progress N <file>`.
+One per issue, first line `<!-- enamelware-progress -->`, edited in place, never posted twice (comments from before v2 start with `<!-- kettle-progress -->`; the script reads both). Read it with `enamelware-board progress N`; write the whole body to a file and run `enamelware-board progress N <file>`.
 
 ```
-<!-- kettle-progress -->
-**Progress** (kept up to date by /next)
+<!-- enamelware-progress -->
+**Progress** (kept up to date by /enamelware:next)
 Branch: issue-N <(bundle: #N, #M) | > · From: <More to do | Ready for dev | idle work> · Round started: <YYYY-MM-DD HH:MM>
 Size: <S | M | L> · Path: <reviewer | test-checker, reviewer, full> <· Series: <name> | >
 Check names: <the quick check's names, or "none">
@@ -55,7 +66,8 @@ Plan:
 Notes for testing:
 - Verified: <one line per thing checked and its result>
 - Not verified: <what in "Done when" couldn't be checked from the terminal, and why, or "nothing">
-- Things to try: <a short list, never commands, or "nothing visible to check">
+- Things to try: <a short list (`build.md`, "Things to try"), or "nothing visible to check">
+- <Outside services: each call and the page it was checked against (only when the change calls one)>
 - <Saves data differently: what (only when the branch changes how data or settings are saved)>
 - <Version: the new version and its changelog line (only when the repo releases from the merge step)>
 - <For <downstream repo>: what it must do once this is merged, or "nothing" (only for a downstream other repo)>

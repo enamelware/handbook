@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (c) 2026 Mario Carabotta -->
 
-# Reworks and fix rounds
+# Reworks and fix rounds (for the builder and the fixer)
 
 Two jobs change a branch that already exists. Follow `shared.md` throughout.
 
@@ -20,7 +20,7 @@ Your prompt gives the round R and every verdict word for word.
 
 - Read the issue and its progress comment (check names, plan), then switch to `issue-N` (`git pull --ff-only`).
 - Fix every numbered problem: the code for a code problem, a test only if the test itself is wrong. A problem starting "Needs the person:" is a hard stop: Blocked, with the verdicts.
-- Make any "Tidy-ups left" that the verdicts list.
+- Make any "Tidy-ups left" that the verdicts list. A PASS whose tidy-ups left are in code comes here too: those are then the numbered problems.
 - If the full check failed, its failures are the numbered problems.
 - Quick check, then commit and push `WIP issue-N: fixes round R`, update the progress comment (and its notes for testing, if what you verified changed), and do the hand-over.
 - Reply as the builder does (`build.md`, "Reply"), starting `READY FOR CHECKS`.

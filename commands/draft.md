@@ -27,7 +27,7 @@ Follow `CLAUDE.md` (its "Public writing" section, if it has one, and "Workflow i
    - **Watch for**: risks, edge cases, and anything that touches a hard stop (the handbook's `enamelware:decisions`, "Hard stops", and the extra ones in `CLAUDE.md`). When the repo releases from the merge step (`releases.by` is `merge-step`) and the change is one `releases.bumpWhen` describes, say it bumps the version, adds a plain-language changelog entry, and what users of this repo must change. When `otherRepo.role` is `downstream`, say what that repo would need to do.
    - **Done when**, in two parts:
      - **Checked automatically by Claude Code**: tests, scripts and their output, measurements, anything doable from a terminal.
-     - **Checked by hand on each test device**: only what needs a person (how it looks, controller use, the real device). Never commands. "Nothing visible yet" when there is nothing to see.
+     - **Checked by hand on each test device**: only what needs a person (how it looks, controller use, the real device). Never commands, unless the issue builds a command or a tool: then trying it. "Nothing visible yet" when there is nothing to see.
    Add exactly one size label (`size:S`, `size:M` or `size:L`; when unsure between two, the bigger) and a topic label if one fits. Create a missing label with `gh label create`.
 
 5. **Create and place** each issue: `gh issue create --title ... --body-file ... --label ...` (note its number), `enamelware-board add N`, `enamelware-board status N Drafted`.

@@ -29,9 +29,15 @@ Build without asking for plan approval. **Write the tests the change needs as yo
 ## 4. Test everything you can
 
 - The **quick check**: `scripts/test.sh`, with names when the settings' `quickCheckNames` says what to name. If anything fails, fix it and run again. While building, run single modules or checks if the repo's script offers them. Write the names in the progress comment's `Check names:` line: every later run on this issue uses the same ones.
+- When the change calls an outside service: check every call as `shared.md`, "Outside services", says.
 - Work through every item under "Checked automatically" in "Done when": run the scripts and read their output, measure what it asks for. A user's real files may be read only where `CLAUDE.md` allows, never written.
-- Fill in the progress comment's "Notes for testing" as you go: what you verified, what you couldn't, things to try on each test device (never commands), and the lines that apply to this repo (`shared.md`, "The progress comment").
+- Fill in the progress comment's "Notes for testing" as you go: what you verified, what you couldn't, things to try, and the lines that apply to this repo (`shared.md`, "The progress comment").
 - If you can't make it pass, it is Blocked with a plain explanation of what fails and what you tried.
+
+**Things to try**, for the person:
+
+- Never name a device: write "each test device". Ask for one device when one is enough (nothing differs between devices), and say so.
+- No commands, with one exception: **when the change is itself a command or a tool**, give the exact commands, say which folder to run them in (the settings' `tryBranch.commandsIn`: "Try a branch" may serve a separate copy, where the branch's files are), and what each should show.
 
 ## 5. Checkpoint "code" and the hand-over
 

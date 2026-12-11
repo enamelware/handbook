@@ -14,6 +14,6 @@ Only for a repo whose settings say `"releases": {"by": "merge-step", ...}`. A re
 ## Tagging (the merge step)
 
 1. If `git ls-remote --tags origin v<version>` already shows the tag, skip this.
-2. On `main`, run the full check (`scripts/test.sh full`, in the background, judged by its exit code): the first time the separately tested issues run together. It is never skipped.
+2. On `main`, run the full check (`enamelware-check full`, in the background, judged by its exit code): the first time the separately tested issues run together. It is never skipped.
 3. **Passed:** an annotated tag on the `Refs #N:` commit just merged, named `v` plus the version, its message the settings' `releases.tagMessage` with `{version}` and `{date}` (the changelog entry's date): `git tag -a v<version> -m "<message>"`, then one plain `git push origin v<version>`. One push per tag, never forced; a pushed tag is never moved or deleted (a mistake is fixed by releasing the next version). Add `tagged v<version>` to the progress comment's `Done:`.
 4. **Failed:** don't tag. Comment on the issue, headed "Full check failed", what fails, and note for the final report that the version waits until a fix passes it.

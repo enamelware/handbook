@@ -1,5 +1,5 @@
 {
-  "description": "The workflow's agent guard: keeps the reviewer, test-checker, test-writer and refactor-scout inside their lanes, and asks first before a git push that names its target with a colon.",
+  "description": "The workflow's agent guard: keeps every helper agent to one plain command at a time and to its own write areas, and asks first before a git push that names its target with a colon.",
   "hooks": {
     "PreToolUse": [
       {

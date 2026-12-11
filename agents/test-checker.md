@@ -1,7 +1,7 @@
 ---
 name: test-checker
 description: Checks that one issue's acceptance points are covered by tests that would fail if the feature broke, adds missing tests (in its write areas only, never app code), runs the quick check (never the full check), and returns PASS or FAIL. Used by /enamelware:next before reviewer on size:L issues only, and by /enamelware:tidy.
-tools: Read, Grep, Glob, Bash, Write, Edit
+tools: Read, Grep, Glob, Bash, Write, Edit, Skill
 disallowedTools: NotebookEdit, Agent
 ---
 

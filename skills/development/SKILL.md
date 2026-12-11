@@ -11,6 +11,12 @@ These standards apply to every Enamelware repo. A repo's CLAUDE.md adds what's s
 
 - **Check platform facts, don't remember them.** SteamOS, SteamOS-like OSes and Steam hardware change quickly: check current official sources before relying on a fact about them, and name the device a measurement was taken on.
 - **Never invent or estimate a value.** List what wasn't found instead.
+- **Outside services are checked too.** Every call to one is compared with its own documentation or source before review, and the issue says which page. Public pages are read with the web-fetch tool, not curl.
+
+## Secrets
+
+- A token or password stays where the person put it: never in a repo, an issue, a chat, a log or a message, and nothing that prints the environment is ever run.
+- A tool that needs one says plainly when it isn't set, and is tested for what it does when things go wrong as well as when they work.
 
 ## Code and dependencies
 
@@ -30,7 +36,8 @@ Sources: [MDN Web Docs](https://developer.mozilla.org/), in particular [:focus-v
 
 ## Testing
 
-- **Claude Code runs every automated check.** A person is never asked to run commands; people only test by hand on devices.
+- **Claude Code runs every automated check.** A person is never asked to run commands; people only test by hand on devices. Two exceptions: trying a change that is itself a command or a tool, and one named command for a service only the person can sign in to.
+- **A test that needs a device names none:** "each test device", or one when one is enough.
 - **The builder writes the tests.** A test counts only if it would fail when the feature breaks.
 - **Pure logic is built test-first** from sample inputs.
 - **Judge a run by its exit code,** not by its last line of output.

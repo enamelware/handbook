@@ -44,13 +44,13 @@ The write areas are test-writer's (`agents.test-writer.writes` in the settings).
 
 1. Run `enamelware:refactor-scout` with `At most 3 proposals.` Pass `model` `sonnet` on the Agent call, unless the argument is `deep`: then leave `model` out, so it runs on the model its file names. NOTHING WORTH PROPOSING: note it and finish.
 2. Check each proposal again yourself: `gh issue list --state all --label refactor --json number,title,state` and `gh issue list --state open --json number,title,labels`. Drop one that repeats a refactor issue or plainly overlaps an open or blocked issue, and note why.
-3. File each one left: its body in a file (the scout's sections as given, then `Proposed by refactor-scout during idle work, <YYYY-MM-DD>. Refactors keep what the code does the same; /next builds them only after every other Ready for dev issue.`), `gh issue create --title "<title>" --body-file <file> --label refactor --label <size>` (create the `refactor` label if missing), `enamelware-board add N`, `enamelware-board status N Drafted`.
+3. File each one left: its body in a file (the scout's sections as given, then `Proposed by refactor-scout during idle work, <YYYY-MM-DD>. Refactors keep what the code does the same; /enamelware:next builds them only after every other Ready for dev issue.`), `gh issue create --title "<title>" --body-file <file> --label refactor --label <size>` (create the `refactor` label if missing), `enamelware-board add N`, `enamelware-board status N Drafted`.
 
 ## Report
 
 Plain language, no code:
 - **Tests and docs:** `#T title`: what was added or fixed, and the smoke check; or blocked and what it needs; or "nothing worth doing".
-- **Refactor proposals:** `#N title (size)` each; "They are in Drafted: move the ones you want into Ready for dev; /next builds them after all other Ready for dev issues." Or "nothing worth proposing". Mention any dropped as duplicates or overlaps.
+- **Refactor proposals:** `#N title (size)` each; "They are in Drafted: move the ones you want into Ready for dev; /enamelware:next builds them after all other Ready for dev issues." Or "nothing worth proposing". Mention any dropped as duplicates or overlaps.
 - **Found along the way:** bugs and out-of-date `CLAUDE.md` lines, or "nothing".
 - **Resumed:** one line if unfinished idle work was picked up, from which checkpoint.
 

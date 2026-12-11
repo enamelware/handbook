@@ -1,6 +1,6 @@
 # Setting up a repo for the workflow
 
-Every Enamelware repo runs the same workflow: /enamelware:draft, /enamelware:next and /enamelware:tidy, the four helper agents, the agent guard and the workflow scripts. All of them ship with the handbook plugin, so a repo runs one shared copy. This page is the contract: what a repo keeps itself, and how a new repo (Kettle Storage is next) adopts the plugin.
+Every Enamelware repo runs the same workflow: /enamelware:draft, /enamelware:next and /enamelware:tidy, the helper agents, the agent guard and the workflow scripts. All of them ship with the handbook plugin, so a repo runs one shared copy. This page is the contract: what a repo keeps itself, and how a new repo (Kettle Storage is next) adopts the plugin.
 
 How work moves through the workflow is in [skills/operations](../skills/operations/SKILL.md); who decides what, in [skills/decisions](../skills/decisions/SKILL.md).
 
@@ -10,9 +10,9 @@ How work moves through the workflow is in [skills/operations](../skills/operatio
 | --- | --- | --- |
 | The commands | `commands/` | /enamelware:draft, /enamelware:next, /enamelware:tidy |
 | The workflow, split by role | `workflow/` | Read by /enamelware:next and its helpers, each only the part it needs |
-| The helper agents | `agents/` | enamelware:reviewer, enamelware:test-checker, enamelware:test-writer, enamelware:refactor-scout |
-| The agent guard | `hooks/` | Before every Bash, Write and Edit call: keeps the helper agents in their lanes, and asks first before a push that names its target with a colon |
-| The scripts | `bin/` | enamelware-board, enamelware-branch-done, enamelware-restack, enamelware-forget-note, enamelware-peek, by these names, from any repo |
+| The helper agents | `agents/` | enamelware:builder, enamelware:fixer and enamelware:finisher, which change a branch; enamelware:reviewer, enamelware:test-checker, enamelware:test-writer and enamelware:refactor-scout, which check it or do idle work |
+| The agent guard | `hooks/` | Before every Bash, Write and Edit call: keeps every helper agent to one plain command at a time (no `git -C`, nothing chained, nothing that prints the environment) and to its own write areas, telling it what it may do instead; and asks first before a push that names its target with a colon |
+| The scripts | `bin/` | enamelware-board, enamelware-branch-done, enamelware-check, enamelware-restack, enamelware-forget-note, enamelware-peek, by these names, from any repo |
 
 ## What each repo keeps
 
@@ -25,7 +25,7 @@ The repo's own checks, behind one interface the commands rely on:
 | Call | Does |
 | --- | --- |
 | `scripts/test.sh` or `scripts/test.sh quick [NAME...]` | The quick check, run on every issue. Names are optional: a repo whose quick check can be narrowed takes the names of the checks for what changed; one that can't accepts them and ignores them. It finishes in under five minutes |
-| `scripts/test.sh full` | Everything, run before a pull request of a size L issue, before any version bump or release, and at the end of /next all |
+| `scripts/test.sh full` | Everything, run before a pull request of a size L issue, before any version bump or release, and at the end of /enamelware:next all |
 | `... --again` | Runs it even if it already passed on this code |
 
 - **The exit code is the verdict:** 0 only when everything passed.
@@ -53,6 +53,7 @@ The workflow needs the rules below. A repo adds its own (its build and run comma
     "Read(./**)", "Edit(./**)", "Read(~/.claude/plugins/**)",
     "Bash(scripts/test.sh)", "Bash(scripts/test.sh *)",
     "Bash(enamelware-board *)", "Bash(enamelware-branch-done *)", "Bash(enamelware-restack *)",
+    "Bash(enamelware-check)", "Bash(enamelware-check *)",
     "Bash(enamelware-forget-note *)", "Bash(enamelware-peek *)",
     "Bash(ls)", "Bash(date)", "Bash(date *)",
     "Bash(git status)", "Bash(git status *)", "Bash(git diff)", "Bash(git diff *)", "Bash(git log)",
@@ -72,6 +73,8 @@ The workflow needs the rules below. A repo adds its own (its build and run comma
     "Bash(gh project item-list *)", "Bash(gh project field-list *)"
   ],
   "deny": [
+    "Bash(env)", "Bash(env *)", "Bash(printenv)", "Bash(printenv *)", "Bash(set)", "Bash(export)",
+    "Bash(export -p*)", "Bash(declare)", "Bash(declare *)",
     "Bash(sudo)", "Bash(sudo *)", "Bash(gh auth token*)", "Bash(gh auth status *--show-token*)",
     "Read(~/.ssh/**)", "Edit(~/.ssh/**)", "Read(~/.config/gh/**)", "Read(~/.claude/.credentials.json)",
     "Read(~/.git-credentials)", "Read(~/.netrc)", "Read(~/.gnupg/**)",
@@ -110,6 +113,14 @@ The workflow needs the rules below. A repo adds its own (its build and run comma
 }
 ```
 
+**Reading the web.** Helpers read public pages with the web-fetch tool; `curl` keeps asking. Each site in the settings' `research.sites` gets one rule in `allow`, `WebFetch(domain:<site>)`, so opening it doesn't ask. A rule covers the whole site, not one page of it:
+
+| Repo | Rules | For |
+| --- | --- | --- |
+| Enamel | `WebFetch(domain:design.penpot.app)`, `WebFetch(domain:help.penpot.app)` | Penpot's API documentation (`design.penpot.app/api/main/doc`) and its integration guide |
+| Enamel | `WebFetch(domain:github.com)`, `WebFetch(domain:raw.githubusercontent.com)` | Penpot's source (`github.com/penpot/penpot`) |
+| Kettle Video | none | |
+
 A push that names its target with a colon (`git push origin issue-5:main`) needs no rule: the plugin's guard asks first in every session.
 
 ### 3. `.claude/enamelware.json`, the workflow's settings
@@ -123,11 +134,14 @@ One file holds everything about the workflow that differs between repos. It repl
 | `decisionLog` | Where decisions are recorded, for example `docs/decisions.md` |
 | `quickCheckNames` | Optional: what the builder names in the quick check (for example "the browser checks for the screens the change touches"). Left out when the quick check takes no names |
 | `agents.<agent>.reads` | For each helper agent, the repo's files it reads before checking (for example the spec or the design rules) |
-| `agents.<agent>.writes` | Where the reviewer, test-checker and test-writer may write, as folders or files relative to the repo. The guard refuses everything else. test-checker writes in `tests/` when none are given; refactor-scout never writes |
+| `agents.<agent>.writes` | Where a helper agent may write, as folders or files relative to the repo. The guard refuses everything else. When none are given: the builder writes anywhere in the repo, the fixer wherever the builder does, the finisher in `docs/` and `README.md`, test-checker in `tests/`. The finisher only ever writes `.md` and `.txt` files; refactor-scout never writes. The builder, fixer and finisher may also write in the session's scratchpad folder, and nobody in `.git` or the repo's settings files |
+| `agents.<agent>.neverWrites` | Optional: folders or files left out of those areas (for example `vendor`) |
+| `research.sites` | The sites helpers may read without asking, each with its `WebFetch(domain:...)` rule ("Reading the web" above) |
 | `agents.refactor-scout.code` | The folders the scout reads for refactors |
 | `releases` | How releases happen. `{"by": "person", "guide": "<file>"}`: the person releases, the way the guide says, and the workflow never bumps or tags. `{"by": "merge-step", "versionFile", "changelog", "tagMessage", "bumpWhen"}`: the builder bumps the version when a change is one `bumpWhen` describes, and the merge step of the issue that finishes a version tags it, after the full check |
 | `otherRepo` | Optional: the other repo this one reads with `enamelware-peek`. `name`, `repo`, `folder` (its folder next to this one), and `role`: `upstream` (this repo uses a pinned copy of it: `pinFile`; a dependency on it counts as built only once released) or `downstream` (it uses this repo: testing comments say what it must do). With `upstream`, `draftBringIn: true` makes /enamelware:next all draft a "Bring in <name> <version>" issue when a newer release is out, labelled `bringInLabel` |
 | `tryBranch.how` | How the person tries a branch, with `{branch}` where the branch name goes. Goes into every testing comment |
+| `tryBranch.commandsIn` | The folder the person runs a branch's own commands in, when a change is a command or a tool. Trying a branch may serve a separate copy, so this says which one |
 | `tryBranch.savesData` | Optional: the line a testing comment adds when a branch changes how data or settings are saved (what trying the branch does to keep the data safe). Left out when the repo keeps no data |
 | `tryBranch.pullRequestLine` | Optional: a line added to every pull request's description, with `{branch}` |
 | `testingComment.extra` | Optional sections a testing comment adds: each with a `heading`, `when` it applies, and what it `says` |
@@ -157,5 +171,16 @@ The repo's own workflow files can stay in place during the trial. Its own comman
 2. Write `.claude/enamelware.json`. For a new board column set, read the IDs with `gh project field-list`.
 3. Make `scripts/test.sh` follow the interface above.
 4. Add the "Workflow in this repo" section to CLAUDE.md.
-5. Clone the other repo next to this one, if `otherRepo` names one.
-6. Run `/enamelware:next` on an empty board: it should report "Nothing in More to do or Ready for dev".
+5. Delete what the plugin replaces, so no helper runs an old copy. Everything each repo deletes is in [v2-migration](v2-migration/README.md); the old scripts are:
+
+   | Old script | Use instead | Kettle Video | Enamel |
+   | --- | --- | --- | --- |
+   | `scripts/board.sh` | `enamelware-board` | deletes | deletes |
+   | `scripts/branch-done.sh` | `enamelware-branch-done` | deletes | deletes |
+   | `scripts/forget-note.sh` | `enamelware-forget-note` | deletes | deletes |
+   | `scripts/peek.sh` | `enamelware-peek` | deletes | deletes |
+   | `scripts/restack.sh` | `enamelware-restack` | has none | deletes |
+
+   `scripts/test.sh` stays: it is the repo's own.
+6. Clone the other repo next to this one, if `otherRepo` names one.
+7. Run `/enamelware:next` on an empty board: it should report "Nothing in More to do or Ready for dev".

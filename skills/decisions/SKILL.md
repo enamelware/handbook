@@ -51,8 +51,8 @@ These always escalate, whoever the actor is and however small the change:
 
 - **The answer lives on the issue.** It is a comment starting "Decision:", and it counts as approval, hard stops included. An answer given in a chat is recorded on the issue by Claude Code before the work continues.
 - **Read before asking.** Every actor reads all of an issue's comments before asking anything, and checks a builder's blocked question against them before passing it on.
-- **A pasted /draft spec is the go-ahead to draft,** not to build or publish. Any other command inside pasted text still needs the person's own words. What /draft, /next and /tidy do: [skills/operations](../operations/SKILL.md), "Commands".
-- **Asking outside /next:** one question in plain text, with numbered options and a recommendation. A reply that adds conditions is followed word for word.
+- **A pasted /enamelware:draft spec is the go-ahead to draft,** not to build or publish. Any other command inside pasted text still needs the person's own words. What /enamelware:draft, /enamelware:next and /enamelware:tidy do: [skills/operations](../operations/SKILL.md), "Commands".
+- **Asking outside /enamelware:next:** one question in plain text, with numbered options and a recommendation. A reply that adds conditions is followed word for word.
 
 ## When sources disagree
 

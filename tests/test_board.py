@@ -126,8 +126,8 @@ class BoardCases:
         self.set_state(state)
         self.board("close-done")
         comments = {c[2]: c[c.index("--comment") + 1] for c in self.calls() if c[:2] == ["issue", "close"]}
-        self.assertEqual(comments["41"], "Merged into main by /next, from pull request #9.")
-        self.assertEqual(comments["40"], "Merged into main by /next, from pull request #8.")
+        self.assertEqual(comments["41"], "Merged into main by /enamelware:next, from pull request #9.")
+        self.assertEqual(comments["40"], "Merged into main by /enamelware:next, from pull request #8.")
 
     def test_progress_comment_is_edited_in_place(self):
         state = self.state()
@@ -139,8 +139,48 @@ class BoardCases:
         self.write("progress.md", "<!-- kettle-progress -->\nnew\n")
         self.assertEqual(self.board("progress", "51", "progress.md")[0], 0)
         self.assertIn("repos/%s/issues/comments/6" % self.this, self.calls()[-1])
+        state = self.state()
+        self.assertEqual([c["body"] for c in state["comments"]["51"]], ["a note", "<!-- enamelware-progress -->\nnew\n"],
+                         "the old marker becomes the new one, in the same comment")
         self.write("bad.md", "no marker\n")
         self.assertEqual(self.board("progress", "51", "bad.md")[0], 2)
+
+
+    def test_both_progress_markers_are_read_and_only_one_comment_is_kept(self):
+        for marker in ("<!-- kettle-progress -->", "<!-- enamelware-progress -->"):
+            with self.subTest(marker=marker):
+                state = self.state()
+                state["comments"] = {"52": [{"id": 4, "body": "a note"}, {"id": 8, "body": marker + "\nwhere it was"}]}
+                self.set_state(state)
+                code, out, _ = self.board("progress", "52")
+                self.assertEqual(code, 0)
+                self.assertIn("where it was", out)
+                self.write("progress.md", "<!-- enamelware-progress -->\nwhere it is\n")
+                self.assertEqual(self.board("progress", "52", "progress.md")[0], 0)
+                self.assertEqual(len(self.state()["comments"]["52"]), 2)
+
+    def test_a_new_progress_comment_gets_the_new_marker(self):
+        self.write("progress.md", "<!-- kettle-progress -->\nstarted\n")
+        self.assertEqual(self.board("progress", "52", "progress.md")[0], 0)
+        self.assertEqual(self.state()["comments"]["52"][0]["body"], "<!-- enamelware-progress -->\nstarted\n")
+
+    def test_merging_an_issue_without_a_progress_comment_posts_one_short_comment(self):
+        self.assertNotEqual(self.board("progress", "40")[0], 0, "there is none")
+        for _ in range(2):  # safe to repeat
+            code, out, err = self.board("merged", "40", "abc1234")
+            self.assertEqual(code, 0, err)
+        self.assertEqual([c["body"] for c in self.state()["comments"]["40"]], ["**Merged**\n\nMerged into main as abc1234."])
+
+    def test_merging_an_issue_with_a_progress_comment_posts_nothing(self):
+        for marker in ("<!-- kettle-progress -->", "<!-- enamelware-progress -->"):
+            state = self.state(); state["comments"] = {"40": [{"id": 3, "body": marker + "\nx"}]}; self.set_state(state)
+            code, out, _ = self.board("merged", "40", "abc1234")
+            self.assertEqual(code, 0)
+            self.assertIn("update that one", out)
+            self.assertEqual(len(self.state()["comments"]["40"]), 1)
+
+    def test_merged_needs_a_commit(self):
+        self.assertEqual(self.board("merged", "40", "soon")[0], 2)
 
 
 class PullRequestCases:

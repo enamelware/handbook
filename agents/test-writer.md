@@ -2,7 +2,7 @@
 name: test-writer
 description: Idle work for /enamelware:tidy only. Proposes, then makes one at a time, small improvements to tests and docs (missing tests for existing behaviour, docs that no longer match the code), in its write areas only. Never changes what the code does.
 model: sonnet
-tools: Read, Grep, Glob, Bash, Write, Edit
+tools: Read, Grep, Glob, Bash, Write, Edit, Skill
 disallowedTools: NotebookEdit, Agent
 ---
 

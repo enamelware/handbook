@@ -42,9 +42,9 @@ Installed in a repo, the plugin brings the handbook and the workflow every Ename
 
 - **The skills:** decisions, product, design, development and operations, each loading by itself when a task matches it.
 - **The commands:** /enamelware:draft, /enamelware:next and /enamelware:tidy ([skills/operations](skills/operations/SKILL.md), "Commands"), with the workflow they run split by role in `workflow/`, so each helper reads only its part.
-- **The helper agents:** reviewer, test-checker, test-writer and refactor-scout.
-- **The agent guard:** a hook that keeps the helper agents in their lanes and asks first before a push that names its target.
-- **The workflow scripts,** by stable names: enamelware-board, enamelware-branch-done, enamelware-restack, enamelware-forget-note and enamelware-peek.
+- **The helper agents:** builder, fixer, finisher, reviewer, test-checker, test-writer and refactor-scout.
+- **The agent guard:** a hook that keeps the helper agents to one plain command at a time and to their own write areas, and asks first before a push that names its target.
+- **The workflow scripts,** by stable names: enamelware-board, enamelware-branch-done, enamelware-check, enamelware-restack, enamelware-forget-note and enamelware-peek.
 
 What each repo keeps, and how a new repo adopts the plugin: [docs/repo-setup.md](docs/repo-setup.md).
 

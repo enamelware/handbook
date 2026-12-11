@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Mario Carabotta
 
 """The plugin's shape: what it ships, how its files are written, and the
-limits v2 set for the /next coordinator.
+limits v2 set for the /enamelware:next coordinator.
 
 - Every script in bin/ runs by a stable name, and every code file (bin/,
   lib/, hooks, commands, agents, workflow, tests) carries the MIT SPDX header.
@@ -47,7 +47,7 @@ CODE = files("bin") + files("lib") + ["hooks/agent_guard.py"] + WORKFLOW_TEXT + 
 class Shipped(unittest.TestCase):
     def test_scripts_run_by_stable_names(self):
         names = [os.path.basename(f) for f in files("bin")]
-        self.assertEqual(names, ["enamelware-board", "enamelware-branch-done", "enamelware-forget-note",
+        self.assertEqual(names, ["enamelware-board", "enamelware-branch-done", "enamelware-check", "enamelware-forget-note",
                                  "enamelware-peek", "enamelware-restack"])
         for f in files("bin"):
             self.assertTrue(os.access(os.path.join(ROOT, f), os.X_OK), f)
@@ -64,13 +64,13 @@ class Shipped(unittest.TestCase):
 
     def test_commands_and_agents(self):
         self.assertEqual(files("commands", ".md"), ["commands/draft.md", "commands/next.md", "commands/tidy.md"])
-        self.assertEqual(files("agents", ".md"), ["agents/refactor-scout.md", "agents/reviewer.md",
-                                                  "agents/test-checker.md", "agents/test-writer.md"])
+        self.assertEqual(files("agents", ".md"), ["agents/builder.md", "agents/finisher.md", "agents/fixer.md", "agents/refactor-scout.md",
+                                                  "agents/reviewer.md", "agents/test-checker.md", "agents/test-writer.md"])
 
     def test_every_code_file_carries_the_mit_header(self):
         for f in CODE:
             with self.subTest(file=f):
-                head = read(f)[:600]
+                head = read(f)[:800]
                 self.assertIn("SPDX-License-Identifier: MIT", head)
                 self.assertIn("Copyright (c) 2026 Mario Carabotta", head)
 
@@ -80,7 +80,7 @@ class Agents(unittest.TestCase):
         return read("agents", name + ".md").split("---")[1]
 
     def test_no_hooks_of_their_own(self):
-        for name in ("reviewer", "test-checker", "test-writer", "refactor-scout"):
+        for name in ("builder", "fixer", "finisher", "reviewer", "test-checker", "test-writer", "refactor-scout"):
             self.assertNotIn("hooks:", self.front(name), name)
 
     def test_models(self):
@@ -88,6 +88,26 @@ class Agents(unittest.TestCase):
         self.assertIn("model: opus", self.front("refactor-scout"))
         self.assertNotIn("model:", self.front("reviewer"))
         self.assertNotIn("model:", self.front("test-checker"))
+
+
+    def tools(self, name):
+        return re.search(r"^tools: (.*)$", self.front(name), re.M).group(1).split(", ")
+
+    def test_an_agent_told_to_use_a_skill_has_the_skill_tool(self):
+        for name in ("builder", "fixer", "finisher", "reviewer", "test-checker", "test-writer"):
+            self.assertIn("Skill", self.tools(name), name)
+
+    def test_the_ones_that_check_outside_services_can_read_the_web(self):
+        for name in ("builder", "fixer", "reviewer"):
+            self.assertIn("WebFetch", self.tools(name), name)
+
+    def test_every_job_next_starts_is_a_named_agent_the_guard_knows(self):
+        started = set(re.findall(r"`enamelware:([a-z-]+)`", read("workflow", "coordinate.md")))
+        self.assertLessEqual({"builder", "fixer", "finisher", "reviewer", "test-checker"}, started)
+        self.assertNotIn("general-purpose", "".join(read(f) for f in WORKFLOW_TEXT))
+        guard = read("hooks", "agent_guard.py")
+        for f in files("agents", ".md"):
+            self.assertIn('"%s"' % os.path.basename(f)[:-3], guard, f)
 
 
 class Coordinator(unittest.TestCase):
@@ -109,12 +129,23 @@ class Coordinator(unittest.TestCase):
 
     def test_the_full_check_never_runs_inside_a_helper(self):
         for f in ("workflow/build.md", "workflow/rework.md", "workflow/finish.md", "agents/test-checker.md",
-                  "agents/reviewer.md"):
+                  "agents/reviewer.md", "agents/builder.md", "agents/fixer.md", "agents/finisher.md"):
             self.assertNotIn("scripts/test.sh full", read(f), f)
         self.assertIn("Never run `scripts/test.sh full`", read("workflow", "shared.md"))
 
 
+    def test_the_coordinator_never_runs_the_checks_with_their_full_output(self):
+        for f in ("workflow/coordinate.md", "workflow/merge.md", "workflow/release.md", "workflow/series.md"):
+            self.assertNotRegex(read(f), r"[Rr]un `?scripts/test\.sh", f)
+
+
 class Wording(unittest.TestCase):
+    def test_the_commands_go_by_their_plugin_names(self):
+        for f in WORKFLOW_TEXT + files("bin") + ["README.md", "docs/repo-setup.md", "docs/tools.md"] + [
+                os.path.join(d, "SKILL.md") for d in files("skills")]:
+            text = read(f).replace("Its own commands keep their old names (/next next to", "")
+            self.assertNotRegex(text, r"(?<![\w:/.}*-])/(next|draft|tidy)(?![\w./-])", f)
+
     def test_the_person_never_the_owner_or_the_designer(self):
         pages = ["docs/repo-setup.md", "docs/v2-migration/README.md",
                  "docs/v2-migration/kettle-video/claude-md-section.md", "docs/v2-migration/enamel/claude-md-section.md"]
@@ -131,7 +162,7 @@ class Wording(unittest.TestCase):
 class SettingsFiles(unittest.TestCase):
     NEEDED = ["name", "repo", "board.owner", "board.projectNumber", "board.projectId", "board.statusFieldId",
               "decisionLog", "agents.reviewer.writes", "agents.test-checker.writes", "agents.test-writer.writes",
-              "agents.refactor-scout.code", "releases.by", "otherRepo.folder", "otherRepo.role", "tryBranch.how",
+              "agents.refactor-scout.code", "agents.finisher.writes", "research.sites", "tryBranch.commandsIn", "releases.by", "otherRepo.folder", "otherRepo.role", "tryBranch.how",
               "tidy.smokeCheck"]
     COLUMNS = {"Drafted", "Ready for dev", "Building", "More to do", "Ready for testing", "Done"}
 
@@ -148,6 +179,12 @@ class SettingsFiles(unittest.TestCase):
             self.assertIn(settings["releases"]["by"], ("person", "merge-step"))
             self.assertNotIn("fullCheckFails", settings, "one behaviour for every repo")
             self.assertIn("{branch}", settings["tryBranch"]["how"])
+
+    def test_every_site_to_read_has_its_permission_rule_listed(self):
+        for path in SETTINGS.values():
+            with open(path) as f:
+                for site in json.load(f)["research"]["sites"]:
+                    self.assertIn(f"`WebFetch(domain:{site})`", read("docs", "repo-setup.md"))
 
     def test_releases_from_the_merge_step_say_how(self):
         for path in SETTINGS.values():

@@ -72,6 +72,9 @@ elif args[:2] == ["issue", "view"]:
     jq({"state": state.get("states", {}).get(n, "OPEN"),
         "title": state.get("titles", {}).get(n, "Issue " + n)}, opt("--jq"))
 elif args[:2] in (["issue", "edit"], ["issue", "comment"], ["issue", "close"]):
+    if args[1] == "comment":
+        text = opt("--body") or open(opt("--body-file")).read()
+        state.setdefault("comments", {}).setdefault(args[2], []).append({"id": 900, "body": text}); save()
     if args[1] == "close":
         state.setdefault("states", {})[args[2]] = "CLOSED"; save()
 elif args[:2] == ["pr", "list"]:
@@ -95,12 +98,15 @@ elif args[:1] == ["api"]:
     comments = state.get("comments", {})
     m = re.fullmatch(r"repos/[^/]+/[^/]+/issues/(\d+)/comments", url)
     if m:
+        starts = tuple(re.findall(r'startswith\("(.*?)"\)', opt("--jq")))
         for c in comments.get(m.group(1), []):
-            if c["body"].startswith("<!-- kettle-progress -->"): print(c["id"])
+            if c["body"].startswith(starts): print(c["id"])
     else:
         cid = int(url.rsplit("/", 1)[1])
         for cs in comments.values():
             for c in cs:
+                if c["id"] == cid and "PATCH" in args:
+                    c["body"] = open([a for a in args if a.startswith("body=@")][0][6:]).read(); save()
                 if c["id"] == cid: print(c["body"] if opt("--jq") == ".body" else c.get("url", ""))
 else:
     sys.stderr.write("fake gh: unexpected call " + " ".join(args) + "\n"); sys.exit(1)

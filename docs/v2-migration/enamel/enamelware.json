@@ -17,7 +17,16 @@
     }
   },
   "decisionLog": "DECISIONS.md",
+  "research": {
+    "sites": ["design.penpot.app", "help.penpot.app", "github.com", "raw.githubusercontent.com"]
+  },
   "agents": {
+    "builder": {
+      "writes": ["."]
+    },
+    "finisher": {
+      "writes": ["docs", "README.md", "CHANGELOG.md", "DECISIONS.md", "DESIGN.md", "MIGRATION.md"]
+    },
     "reviewer": {
       "reads": ["DESIGN.md", "CHANGELOG.md"],
       "writes": ["tests", "tools", "scripts", "README.md", "CHANGELOG.md", "DECISIONS.md", "DESIGN.md"]
@@ -51,6 +60,7 @@
   },
   "tryBranch": {
     "how": "the Enamel style guide launcher's \"Try a branch\", pick {branch}, then \"Back to main\" when you're done",
+    "commandsIn": "the folder \"enamel-try-branch\", next to this repo's folder: the launcher's copy of the branch",
     "pullRequestLine": "Try it in the style guide launcher's \"Try a branch\": {branch}. It merges into main once its card is in Done."
   },
   "testingComment": {

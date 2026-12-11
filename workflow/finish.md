@@ -7,7 +7,7 @@ Every check of the issue's path has passed. You open the pull request and write 
 
 ## 1. Last tidy-ups
 
-On `issue-N` (`git switch issue-N`): push the reviewer's tidy-up commit if it made one (`git push`), and write `Checks passed on: <git log -1 --format=%h>, <the agents>` in the progress comment. Then make any "Tidy-ups left", unless one would change what anyone sees or does (then skip it and say so in the comment). If you changed anything, run the quick check with the issue's check names, commit `WIP issue-N: checked` and push. A tidy-up that makes the quick check fail is left out and named in the comment.
+On `issue-N` (`git switch issue-N`): push the reviewer's tidy-up commit if it made one (`git push`), and write `Checks passed on: <git log -1 --format=%h>, <the agents>` in the progress comment. Then make any "Tidy-ups left" that are **wording or docs only** (text files: `.md`, `.txt`). **Never change code after a PASS**, not even a comment in it: a code tidy-up still left is skipped and named in the testing comment. If you changed anything, run the quick check with the issue's check names, commit `WIP issue-N: checked` and push. A tidy-up that makes the quick check fail is left out and named in the comment.
 
 ## 2. The pull request (checkpoint "pull request open")
 
@@ -20,8 +20,8 @@ Unless a "Ready for testing" comment was already posted this round, post one, in
 1. **Saves data differently** (first, only when the branch does): `Saves data differently: <what>.` and the settings' `tryBranch.savesData` text.
 2. **How to try it:** the settings' `tryBranch.how`, with `{branch}` as `issue-N` (a bundle: the first issue's branch; a series: in order, each branch holds the ones before it). Then `Move the card to Done to merge it, or to More to do with what to change.` and the pull request.
 3. **Feedback addressed** (a rework only): each point and what changed.
-4. **Verified automatically** and **Not verified automatically**.
-5. **Things to try** on each test device: never commands; "nothing visible to check" when true; for a rework, the updated list or "unchanged".
+4. **Verified automatically** and **Not verified automatically**, and **Outside services** (only when the change calls one): the page each call was checked against.
+5. **Things to try:** the progress comment's list; "nothing visible to check" when true; for a rework, the updated list or "unchanged". Never name a device: "each test device", or "one test device is enough" when it is. No commands, unless the change is itself a command or a tool: then the exact commands, the folder to run them in (the settings' `tryBranch.commandsIn`, since "Try a branch" may serve a separate copy), and what each should show.
 6. **Version** (only when the repo releases from the merge step): the new version, its changelog line, and whether this issue's merge releases it; or "no version change".
 7. **For <the downstream repo>** (only when `otherRepo.role` is `downstream`): what it must do once this is merged, or "nothing".
 8. Each section in the settings' `testingComment.extra`, under its heading, only when its `when` applies.

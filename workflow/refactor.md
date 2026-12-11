@@ -3,7 +3,7 @@
 
 # Refactor issues (for the builder)
 
-Issues labelled `refactor` (proposed by refactor-scout through /tidy, approved by the person moving them to Ready for dev) change how the code is organised, never what it does. On top of `build.md`:
+Issues labelled `refactor` (proposed by refactor-scout through /enamelware:tidy, approved by the person moving them to Ready for dev) change how the code is organised, never what it does. On top of `build.md`:
 
 - **Tests pass before:** right after the plan, run the quick check on the fresh branch before changing anything, naming the checks for the code the refactor touches. If it fails, the issue is Blocked ("the tests already fail before the refactor"); never refactor on a failing suite.
 - **Tests first:** if the issue's "How the tests cover it" names behaviour without a test, add those tests first and see them pass on the unchanged code.

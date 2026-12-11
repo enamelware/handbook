@@ -18,7 +18,17 @@
   },
   "decisionLog": "docs/decisions.md",
   "quickCheckNames": "the browser checks (tests/*_check.py) for the screens the change touches; the opening comment of each says which screen it drives, and checks the change adds or edits are picked up without naming them",
+  "research": {
+    "sites": []
+  },
   "agents": {
+    "builder": {
+      "writes": ["."],
+      "neverWrites": ["vendor", "ENAMEL_PIN"]
+    },
+    "finisher": {
+      "writes": ["docs", "README.md"]
+    },
     "reviewer": {
       "reads": ["docs/spec.md"],
       "writes": ["tests", "backend", "ui", "tools", "scripts", "docs", "README.md"]
@@ -51,12 +61,13 @@
   },
   "tryBranch": {
     "how": "Settings › About › \"Try a branch\", pick {branch}, then choose \"Back to main\" when you're done",
+    "commandsIn": "the folder of the development copy the branch was picked on",
     "savesData": "Try a branch backs up everything first; \"Restore data from before the last switch\" undoes it."
   },
   "testingComment": {
     "extra": [
       {
-        "heading": "Risk on ARM (Armada)",
+        "heading": "Risk on ARM",
         "when": "only when the change might behave differently on ARM, Armada or a different screen shape (for example Flatpak or system installs, compiled or native code, performance, or a squarer screen)",
         "says": "what could differ and what to look for"
       }

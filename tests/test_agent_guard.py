@@ -24,7 +24,9 @@ import unittest
 from tests.harness import GIT_ENV, ROOT, SETTINGS
 
 GUARD = os.path.join(ROOT, "hooks", "agent_guard.py")
-ALL_ROLES = ("reviewer", "test-checker", "test-writer", "refactor-scout")
+ALL_ROLES = ("reviewer", "test-checker", "test-writer", "refactor-scout")  # the checking agents: an allow-list
+BUILDERS = ("builder", "fixer", "finisher")  # any plain command goes on to the permission rules
+EVERY_AGENT = ALL_ROLES + BUILDERS
 
 
 def guard(call, project, role=None):
@@ -174,6 +176,121 @@ class GuardCases:
             self.assertEqual(self.bash(role, 'git commit -m "WIP issue-4: x"'), 2, role)
 
 
+ELSEWHERE = ["git -C /tmp status", "git -C ../enamel log", "git -c x=y -C .. log", "git --git-dir=../x/.git log",
+             "git --work-tree .. status", "timeout 60 git -C .. log", "GIT_PAGER=cat git -C .. log"]
+CHAINED = ["git status && git log", "git status; git log", "git log | head", "git status || git log", "git status & git log",
+           "git status\ngit log", "(git status)", "(cd docs && ls)", "git log $(git rev-parse HEAD)", "git log `date`",
+           'git commit -m "$(cat message)"', "bash -c 'git status; git log'", "sh -c ls", "eval ls",
+           "for x in 1 2; do ls; done", "git log > out.txt", "scripts/test.sh 2>&1", "cat <<EOF\nx\nEOF",
+           "timeout 60 bash -lc ls"]
+ENVIRONMENT = ["env", "printenv", "printenv PENPOT_ACCESS_TOKEN", "set", "export", "export -p", "declare -x",
+               "env FOO=1 python3 x.py", "echo $PENPOT_ACCESS_TOKEN", 'printf "%s" "$TOKEN"', "cat /proc/self/environ",
+               "python3 -c 'import os; print(os.environ)'", "node -e 'console.log(process.env)'", "command env"]
+
+
+class EveryAgent(Project):
+    """What every agent /enamelware:next starts is refused, with the allowed way named."""
+
+    def refusal(self, role, command):
+        r = self.call(role, "Bash", {"command": command})
+        self.assertEqual((r.returncode, r.stdout), (2, ""), f"{role}: {command}")
+        return r.stderr
+
+    def test_git_c_is_refused_and_the_allowed_way_named(self):
+        for role in EVERY_AGENT:
+            for command in ELSEWHERE:
+                with self.subTest(role=role, command=command):
+                    said = self.refusal(role, command)
+                    self.assertIn("Run git plainly", said)
+                    self.assertIn("enamelware-peek", said)
+
+    def test_chained_commands_are_refused_and_the_allowed_way_named(self):
+        for role in EVERY_AGENT:
+            for command in CHAINED:
+                with self.subTest(role=role, command=command):
+                    self.assertRegex(self.refusal(role, command),
+                                     "its own Bash call|Write tool|one plain command per Bash call")
+
+    def test_nothing_prints_the_environment(self):
+        for role in EVERY_AGENT:
+            for command in ENVIRONMENT:
+                with self.subTest(role=role, command=command):
+                    self.assertIn("not set", self.refusal(role, command))
+
+    def test_the_refusal_lists_what_the_role_may_do_from_its_real_permissions(self):
+        said = {role: self.refusal(role, "git status && ls") for role in EVERY_AGENT}
+        for role in EVERY_AGENT:
+            self.assertIn(f"The {role} may run", said[role])
+            areas = self.settings["agents"].get(role, {}).get("writes", [])
+            for area in areas:
+                self.assertIn("this repo" if area == "." else area, said[role])
+        for role in ALL_ROLES:
+            self.assertEqual("gh issue list" in said[role], role in ("test-writer", "refactor-scout"), role)
+            self.assertEqual("scripts/test.sh" in said[role], role != "refactor-scout", role)
+            self.assertEqual("git commit" in said[role], role == "reviewer", role)
+        self.assertIn("writes no files", said["refactor-scout"])
+        self.assertIn("this repo", said["fixer"])
+
+
+class Builders(Project):
+    ALLOWED = ["git status", "git switch -c issue-5", "git push -u origin issue-5", "scripts/test.sh quick a_check",
+               'git commit -m "WIP issue-5: one; two & three | four"', "python3 tools/build.py --out x",
+               'git commit -m "WIP issue-5: plan" --allow-empty', "git commit -F /tmp/message.txt", "ls docs",
+               "grep -C 3 git README.md", "enamelware-board progress 5", "enamelware-peek log --oneline -3",
+               'gh issue comment 5 --body-file notes.md', "PYTHONPATH=. python3 tools/x.py", "rm old.txt", "cat a#b.md",
+               "ls  # what is here; and there", 'git commit -m "WIP issue-5: code\n\nCo-Authored-By: Example"',
+               "curl https://example.invalid"]
+
+    def test_plain_commands_go_on_to_the_permission_rules(self):
+        for role in BUILDERS:
+            for command in self.ALLOWED:
+                with self.subTest(role=role, command=command):
+                    r = self.call(role, "Bash", {"command": command})
+                    self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+
+    def test_old_scripts_cd_and_colon_pushes_are_refused_with_the_way_to_go(self):
+        for role in BUILDERS:
+            for command, said in (("scripts/board.sh list", "enamelware-board"), ("./scripts/peek.sh log", "enamelware-peek"),
+                                  ("bash scripts/restack.sh 2 1", "enamelware-restack"), ("cd docs", "already runs"),
+                                  ("git push origin issue-5:main", "git push origin issue-N")):
+                r = self.call(role, "Bash", {"command": command})
+                self.assertEqual((r.returncode, r.stdout), (2, ""), command)
+                self.assertIn(said, r.stderr)
+
+    def test_the_builder_and_fixer_write_the_repo_but_not_what_is_kept_from_them(self):
+        for role in ("builder", "fixer"):
+            for path in ("backend/x.py", "CLAUDE.md", "docs/x.md", os.path.join(self.project, "ui", "x.js")):
+                self.assertEqual(self.write(role, path), 0, path)
+            for path in (".claude/settings.json", ".claude/enamelware.json", ".git/config", "vendor/x.css", "ENAMEL_PIN",
+                         "../elsewhere.txt", "/etc/passwd", os.path.expanduser("~/.bashrc"), ""):
+                self.assertEqual(self.write(role, path), 2, path)
+
+    def test_the_finisher_writes_text_only_and_stages_nothing_else(self):
+        for path in ("docs/x.md", "README.md"):
+            self.assertEqual(self.write("finisher", path), 0, path)
+            self.assertEqual(self.bash("finisher", f"git add {path}"), 0, path)
+        for path in ("backend/x.py", "docs/site.js", "docs/page.html", "CLAUDE.md", "ui/x.md"):
+            self.assertEqual(self.write("finisher", path), 2, path)
+            self.assertEqual(self.bash("finisher", f"git add {path}"), 2, path)
+        for command in ("git add -A", "git add .", "git commit -am x", "git commit --amend", "git commit --all -m x"):
+            self.assertEqual(self.bash("finisher", command), 2, command)
+
+    def test_the_scratchpad_is_for_the_builders_only(self):
+        path = os.path.join(tempfile.gettempdir(), "claude-1000", "a-project", "a-session", "scratchpad", "note.md")
+        for role in BUILDERS:
+            self.assertEqual(self.write(role, path), 0, role)
+        for role in ALL_ROLES:
+            self.assertEqual(self.write(role, path), 2, role)
+        self.assertEqual(self.write("builder", os.path.join(tempfile.gettempdir(), "note.md")), 2)
+        self.assertEqual(self.write("builder", path + "/../../note.md"), 2)
+
+    def test_without_settings(self):
+        os.remove(os.path.join(self.project, ".claude", "enamelware.json"))
+        self.assertEqual(self.write("fixer", "x.py"), 0)
+        self.assertEqual(self.write("finisher", "README.md"), 0)
+        self.assertEqual(self.write("finisher", "x.py"), 2)
+
+
 class KettleVideoGuard(GuardCases, Project):
     which = "kettle-video"
 
@@ -201,7 +318,7 @@ class WhoIsCalling(Project):
         self.assertEqual(self.write("test-writer", "README.md"), 2)
 
     def test_unknown_named_role_and_broken_input(self):
-        self.assertEqual(guard({"tool_name": "Bash"}, self.project, role="builder").returncode, 2)
+        self.assertEqual(guard({"tool_name": "Bash"}, self.project, role="owner").returncode, 2)
         self.assertEqual(guard("not json", self.project, role="reviewer").returncode, 2)
         for call in ("not json", "[]", '{"tool_name": "Read", "tool_input": {"file_path": "a:b"}}'):
             r = guard(call, self.project)
