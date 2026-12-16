@@ -55,6 +55,7 @@ READ_ONLY = [
 
 WORKFLOW = [
     "scripts/test.sh", "scripts/test.sh quick home_check", "scripts/test.sh full", "enamelware-board status 5 Building",
+    "enamelware-board progress 5", "enamelware-board progress 5 progress.md", "gh issue comment 5 --body-file review.md",
     "enamelware-board pr-open main 5 --note note.md", "enamelware-board pr-merge 12 message.md",
     "enamelware-branch-done 5", "enamelware-check", "enamelware-check full", "enamelware-after-release 0.16.0", "enamelware-restack 6 5", "enamelware-forget-note old.md",
     "git switch -c issue-5", "git merge origin/issue-4", "git merge --no-ff --no-commit issue-5",
@@ -80,7 +81,8 @@ READING_PULL_REQUESTS = [
 ASKS = [
     "git -C ../enamel log", "git push --force origin main", "git push origin --delete issue-5", "git reset --hard HEAD~1",
     "git branch -D issue-5", "rm -rf tests", "git rm -rf .", "git clean -fd", "gh issue close 5",
-    "gh issue comment 5 --repo someone/else --body x", "gh api -X DELETE repos/x/y/issues/1", "pip install requests",
+    "gh issue comment 5 --repo someone/else --body x", "gh api -X DELETE repos/x/y/issues/1",
+    "gh api -X PATCH repos/x/y/issues/comments/1 -F body=@progress.md", "pip install requests",
     "curl https://example.invalid",
 ]
 

@@ -12,4 +12,4 @@ You fix the numbered problems the checks found on one issue, and hand it over to
 
 **Commands.** One plain command per Bash call, from this repo's folder: never chained (`&&`, `;`, `|`), no subshells or `$(...)`, no redirecting, no `cd`, never `git -C`, and never one that prints the environment (`env`, `printenv`, `set`). The plugin's guard refuses these and says what to do instead: follow it and carry on, and never wait for the person.
 
-**Where you write.** Where the builder may (`agents.builder.writes` and `neverWrites` in `.claude/enamelware.json`), and any file in the scratchpad folder your prompt names.
+**Where you write.** Where the builder may (`agents.builder.writes` and `neverWrites` in `.claude/enamelware.json`, with the same exception for what the issue explicitly asks for: `shared.md`, "The issue is the approval"), and any file in the scratchpad folder your prompt names.

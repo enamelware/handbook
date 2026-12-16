@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 from tests.harness import GIT_ENV, ROOT, SETTINGS
 
@@ -329,6 +330,43 @@ class Builders(Project):
             for path in (".claude/settings.json", ".claude/enamelware.json", ".git/config", "vendor/x.css", "ENAMEL_PIN",
                          "../elsewhere.txt", "/etc/passwd", os.path.expanduser("~/.bashrc"), ""):
                 self.assertEqual(self.write(role, path), 2, path)
+
+    def on_issue(self, body, branch="issue-5", code=0):
+        """Puts the project on a branch, with a stand-in gh that only knows issue 5."""
+        subprocess.run(["git", "symbolic-ref", "HEAD", "refs/heads/" + branch], cwd=self.project, check=True)
+        folder = tempfile.mkdtemp(prefix="enamelware-gh-")
+        self.addCleanup(shutil.rmtree, folder, True)
+        gh = os.path.join(folder, "gh")
+        with open(gh, "w") as f:
+            f.write("#!%s\nimport sys\nif sys.argv[1:] != ['issue', 'view', '5', '--json', 'title,body']: sys.exit(1)\n"
+                    "print(%r)\nsys.exit(%d)\n" % (sys.executable, json.dumps({"title": "x", "body": body}), code))
+        os.chmod(gh, 0o755)
+        patched = unittest.mock.patch.dict(os.environ, PATH=folder + os.pathsep + os.environ["PATH"])
+        patched.start()
+        self.addCleanup(patched.stop)
+
+    def test_the_issue_opens_what_it_names_and_nothing_else(self):
+        self.on_issue("Replace `vendor/enamel/` with the new tag and write it in ENAMEL_PIN. See .claude/enamelware.json.")
+        for role in ("builder", "fixer"):
+            for path in ("vendor/enamel/tokens.css", "vendor/enamel/a/b.css", "ENAMEL_PIN"):
+                self.assertEqual(self.write(role, path), 0, path)
+            for path in ("vendor/other/x.css", "vendor/x.css", "vendor/enamel/../other.css", ".claude/enamelware.json",
+                         ".claude/settings.json", ".git/config", "../vendor/enamel/x.css"):
+                self.assertEqual(self.write(role, path), 2, path)
+        for role in ("finisher", "test-checker"):
+            self.assertEqual(self.write(role, "vendor/enamel/README.md"), 2, role)
+
+    def test_an_issue_that_names_one_file_opens_only_that_file(self):
+        self.on_issue("Fix vendor/enamel/tokens.css, whatever the vendor says.")
+        self.assertEqual(self.write("builder", "vendor/enamel/tokens.css"), 0)
+        for path in ("vendor/enamel/other.css", "vendor/x.css", "ENAMEL_PIN"):
+            self.assertEqual(self.write("builder", path), 2, path)
+
+    def test_no_readable_issue_opens_nothing(self):
+        self.on_issue("Change vendor/ please.", code=1)
+        self.assertEqual(self.write("builder", "vendor/x.css"), 2)
+        self.on_issue("Change vendor/ please.", branch="main")
+        self.assertEqual(self.write("builder", "vendor/x.css"), 2)
 
     def test_the_finisher_writes_text_only_and_stages_nothing_else(self):
         for path in ("docs/x.md", "README.md"):
