@@ -7,7 +7,7 @@ The rules are the handbook's (`enamelware:operations`, "Sizes", "Bundles"); this
 
 ## Forming one (the coordinator)
 
-When the issue taken from **Ready for dev** is `size:S`, look at the cards right below it in Ready for dev, in board order. Each one that is also `size:S`, not `blocked`, not waiting on an unbuilt dependency outside the bundle, the same kind (`refactor` only with `refactor`), and **touches the same area** (the same screen, component, page, part of the code or tools, judged from the bodies and topic labels) joins; stop at the first that doesn't. A bundle of one is a normal issue. Issues from More to do are never bundled. Move every bundled card to Building, and start one builder for the bundle, naming every issue and this file.
+When the issue taken from **Ready for dev** is `size:S`, look at the cards right below it in Ready for dev, in board order. Each one that is also `size:S`, not `blocked`, not waiting on an unbuilt dependency outside the bundle, not asking for a change in the builder's `neverWrites` (the guard reads only the first issue), the same kind (`refactor` only with `refactor`), and **touches the same area** (the same screen, component, page, part of the code or tools, judged from the bodies and topic labels) joins; stop at the first that doesn't. A bundle of one is a normal issue. Issues from More to do are never bundled. Move every bundled card to Building, and start one builder for the bundle, naming every issue and this file.
 
 ## Building one (the builder)
 

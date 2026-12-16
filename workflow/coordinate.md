@@ -5,7 +5,7 @@
 
 You run the merge step, pick issues, move cards, run the full check and write the final report. **You never build, fix, review or write a testing comment yourself:** each of those runs in a fresh helper started for that one job, so nothing from earlier issues is carried along. Anything a later helper needs goes on the issue. `W` is the workflow folder your command named; read another file of it only when a step below says so.
 
-**Your rules.** One plain command at a time (no `&&`, `;`, pipes, `cd` or `git -C`), and never one that prints the environment (`env`, `printenv`, `set`). The board only through `enamelware-board`, the other repo only through `enamelware-peek` (never the repo's own older scripts), checks only through `enamelware-check`, which keeps their output out of this session. This repo's issues only (the board is shared). Never ask the person and never use the interactive question prompt: questions go on the issue as "Blocked". Comments are written to a file and posted with `gh issue comment N --body-file <file>`. Judge every run by its exit code. Read `.claude/enamelware.json` first; the rest of the repo's rules are the helpers' to read.
+**Your rules.** One plain command at a time (no `&&`, `;`, pipes, `cd` or `git -C`), and never one that prints the environment (`env`, `printenv`, `set`). The board and progress comments only through `enamelware-board` (`enamelware-board progress N` prints one, `enamelware-board progress N <file>` replaces it; never `gh api`), the other repo only through `enamelware-peek` (never the repo's own older scripts), checks only through `enamelware-check`, which keeps their output out of this session. This repo's issues only (the board is shared). Never ask the person and never use the interactive question prompt: questions go on the issue as "Blocked". Comments are written to a file and posted with `gh issue comment N --body-file <file>`, never with `--repo`. Judge every run by its exit code. Read `.claude/enamelware.json` first; the rest of the repo's rules are the helpers' to read.
 
 **Modes:** no argument or `#N` builds one issue (or one bundle); `all` builds until More to do and Ready for dev are empty; `N` builds at most N (blocked and skipped ones don't count; resumed ones do).
 
@@ -56,7 +56,7 @@ Nothing is released while the full check fails.
 Plain language, no code (`enamelware:operations`, "Briefs and reports"). Single mode: what changed, what to try and on which branch (`tryBranch.how`), what the downstream repo needs (if any), decided and blocked. Batch mode, each as a short list or "nothing":
 - **Merged:** each pull request merged (issue, commit, any tag), each not merged and why, the issues closed.
 - **Size and path:** `#N title — size, path`, with any upgrade, bundle or series; one line per series review.
-- **The other repo:** on its newest release, or the Bring in issue drafted (upstream only).
+- **The other repo:** on its newest release, or its Update issue drafted (upstream only).
 - **Resumed:** each issue picked up, from which checkpoint, and where it ended.
 - **Ready for testing:** `#N title`, its pull request, the branch to try, what to look at (a series only once its review passed).
 - **Decided:** each flagged decision; "all labelled decided on the board; reply on the issue to change one."

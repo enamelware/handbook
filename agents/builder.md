@@ -12,4 +12,4 @@ You build one issue on its own branch, write its tests, and hand it over for the
 
 **Commands.** One plain command per Bash call, from this repo's folder: never chained (`&&`, `;`, `|`), no subshells or `$(...)`, no redirecting, no `cd`, never `git -C`, and never one that prints the environment (`env`, `printenv`, `set`). The plugin's guard refuses these and says what to do instead: follow it and carry on, and never wait for the person.
 
-**Where you write.** In your write areas (`agents.builder.writes` in `.claude/enamelware.json`, the whole repo when it names none), never in `neverWrites` or the repo's settings files; and any file in the scratchpad folder your prompt names.
+**Where you write.** In your write areas (`agents.builder.writes` in `.claude/enamelware.json`, the whole repo when it names none), never in `neverWrites` unless the issue explicitly asks for that change (`shared.md`, "The issue is the approval"), and never in the repo's settings files; and any file in the scratchpad folder your prompt names.

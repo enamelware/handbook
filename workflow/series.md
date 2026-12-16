@@ -3,7 +3,7 @@
 
 # Series
 
-The rules are the handbook's (`enamelware:operations`, "Sizes", "Series"); this is how the coordinator carries them out. Issues /enamelware:draft split from one feature share a label `series: <name>` and link to each other. Each is built on its own size's path, **on top of the one before**: its base is the previous issue's branch (the builder's prompt names `issue-K`), and its pull request goes into that branch.
+The rules are the handbook's (`enamelware:operations`, "Sizes", "Series"); this is how the coordinator carries them out. Every comment below goes on with `gh issue comment N --body-file <file>`, without `--repo`, and every progress comment changes with `enamelware-board progress N <file>`. Issues /enamelware:draft split from one feature share a label `series: <name>` and link to each other. Each is built on its own size's path, **on top of the one before**: its base is the previous issue's branch (the builder's prompt names `issue-K`), and its pull request goes into that branch.
 
 - **Not the last one:** once its finisher replies `WAITING`, the card **stays in Building**. It counts as built for dependencies.
 - **Asked for early:** when the person asks, on the issue or in the chat, for one issue of the series to be tested early, that card alone goes to **Ready for testing** as soon as it is built and checked (at once if it already waits in Building): tell its finisher it is tested early, so it replies `DONE`. For one that already waits, post `Ready for testing early, as asked.` with how to try it, and set its progress comment's `Next:` to the person's testing. It still counts as built, a rework of it goes back to Ready for testing alone, and the others go on as usual.

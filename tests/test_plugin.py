@@ -59,7 +59,7 @@ class Shipped(unittest.TestCase):
 
     def test_version(self):
         manifest = json.loads(read(".claude-plugin", "plugin.json"))
-        self.assertEqual(manifest["version"], "2.0.0")
+        self.assertEqual(manifest["version"], "2.0.1")
         self.assertEqual(manifest["license"], "CC-BY-4.0 AND MIT")
         marketplace = json.loads(read(".claude-plugin", "marketplace.json"))
         self.assertEqual(marketplace["version"], manifest["version"])
@@ -164,6 +164,24 @@ class Coordinator(unittest.TestCase):
 
 class Trials(unittest.TestCase):
     """What the trials showed the workflow must say."""
+
+    def test_enamel_updates_have_one_name(self):
+        for f in WORKFLOW_TEXT + ["docs/repo-setup.md"]:
+            self.assertNotIn("Bring in", read(f), f)
+        for f in ("workflow/bring-in.md", "workflow/shared.md", "docs/repo-setup.md"):
+            self.assertIn("Update <name> to <version>", read(f), f)
+
+    def test_an_issue_that_asks_for_a_protected_change_approves_it(self):
+        self.assertIn("**The issue is the approval.**", read("workflow", "shared.md"))
+        for f in ("agents/builder.md", "agents/fixer.md"):
+            self.assertIn('"The issue is the approval"', read(f), f)
+
+    def test_the_coordinator_comments_without_asking(self):
+        for f in ("workflow/coordinate.md", "workflow/series.md", "workflow/merge.md"):
+            self.assertIn("enamelware-board progress N <file>", read(f), f)
+            self.assertRegex(read(f), r"gh issue comment N --body-file <file>`, (never with|without) `--repo`", f)
+        for f in WORKFLOW_TEXT:
+            self.assertNotRegex(read(f), r"gh issue comment [^`]*--repo|gh api [^`]*(-X|PATCH)", f)
 
     def test_the_coordinator_commits_and_pushes_what_the_checkers_leave(self):
         coordinate = read("workflow", "coordinate.md")

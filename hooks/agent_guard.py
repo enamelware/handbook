@@ -51,6 +51,11 @@ the permission rules, except the old per-repo copies of the plugin's scripts,
 
 Write areas come from the repo's .claude/enamelware.json, "agents".<role>.
 "writes" (and "neverWrites"): folders or files, relative to the repo.
+An approved issue can ask for a change outside them: on branch issue-N the
+builder and the fixer may also write a file when issue N's own text names it,
+or a folder it is in (read with gh, only when a write would be refused).
+Whether the issue asks for the change or only mentions the place is theirs to
+judge. .git and the repo's settings files are never opened this way.
 Read-only git is an allow-list: `git status|diff|log|show` with only the
 options in SAFE_GIT_FLAGS. Anything else, such as `--output=<file>` (writes a
 file) or `--ext-diff` (runs another program), is refused. Every agent may read
@@ -161,6 +166,9 @@ DEFAULT_WRITES = {"test-checker": ["tests"], "builder": ["."], "finisher": ["doc
 # Never written by any helper, whatever the settings say: these decide what
 # the helpers may do.
 PROTECTED = [".git", ".claude/settings.json", ".claude/settings.local.json", ".claude/enamelware.json"]
+
+# Who may also write what the approved issue names (see named_by_issue).
+FOLLOWS_ISSUE = {"builder", "fixer"}
 
 # After a PASS the finisher only changes wording and docs.
 TEXT_ONLY = {"finisher"}
@@ -622,6 +630,37 @@ def in_scratchpad(target):
     return False
 
 
+def names(text, path, folder):
+    """Whether the text names this path as a whole: not as part of a longer
+    one, and a folder only as `folder` or folder/, never as a plain word."""
+    name = re.escape(path)
+    if not folder:
+        return bool(re.search(rf"(?<![\w./-])(?:\./)?{name}(?![\w/-]|\.\w)", text))
+    return bool(re.search(rf"(?<![\w./-])(?:\./)?{name}/(?![\w-]|\.\w)|`(?:\./)?{name}`", text))
+
+
+def named_by_issue(target, project):
+    """On branch issue-N: whether issue N's title or body names this file, or
+    a folder it is in. Comments don't count: the helpers write those too."""
+    branch = re.fullmatch(r"issue-(\d+)", current_branch(project))
+    if not branch or not inside(target, ".", project):
+        return False
+    try:
+        out = subprocess.run(["gh", "issue", "view", branch.group(1), "--json", "title,body"], cwd=project,
+                             capture_output=True, text=True, timeout=20)
+        issue = json.loads(out.stdout) if out.returncode == 0 else {}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+    text = f"{issue.get('title') or ''}\n{issue.get('body') or ''}"
+    path = os.path.relpath(target, os.path.realpath(project))
+    folder = False
+    while path and path != ".":
+        if names(text, path, folder):
+            return True
+        path, folder = os.path.dirname(path), True
+    return False
+
+
 def check_write(role, path, project):
     areas = write_areas(role, project)
     if not areas:
@@ -633,9 +672,15 @@ def check_write(role, path, project):
         if inside(target, ".", project) and any(inside(target, a, project) for a in areas):
             if role not in TEXT_ONLY or target.endswith(TEXT_FILES):
                 return
-    refuse_for(role, project, f"may not write {path}" + (
-        ". Code changes after a PASS go back to the reviewer: leave this one and say so in your reply."
-        if role in TEXT_ONLY else "."))
+    why = "."
+    if role in TEXT_ONLY:
+        why = ". Code changes after a PASS go back to the reviewer: leave this one and say so in your reply."
+    elif target and role in FOLLOWS_ISSUE and not any(inside(target, a, project) for a in PROTECTED):
+        if named_by_issue(target, project):
+            return
+        why = (". An approved issue can ask for it, but this branch's issue doesn't name this file or its folder "
+               "(or couldn't be read).")
+    refuse_for(role, project, f"may not write {path}{why}")
 
 
 def colon_push(command):

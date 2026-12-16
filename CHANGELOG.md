@@ -2,6 +2,17 @@
 
 What changed in each version of the handbook, newest first. Versions before 2.0.0 are in the git history.
 
+## 2.0.1 (16 December 2026)
+
+Four small fixes found while using 2.0.0.
+
+- **Enamel updates have one name.** The issue that updates an app's copy of Enamel is now called "Update Enamel to <version>" everywhere, the name Kettle Video already uses. It was "Bring in Enamel <version>".
+- **An approved issue is the approval.** When an issue you approved clearly asks for a change somewhere normally protected, such as an app's copy of Enamel, the builder makes exactly that change and says so in its report, instead of stopping to ask. Everything the issue doesn't name stays protected, and the workflow's own settings files always do.
+- **Fewer questions when commenting.** Comments on a repo's own issues, such as the result of a series review, no longer trigger the question meant for other repos' issues.
+- **Fewer questions when progress is updated.** An issue's progress comment is now always updated through `enamelware-board`, which is already allowed. Other direct changes through GitHub's API still ask first.
+
+**What each repo must do:** update the plugin. No settings change.
+
 ## 2.0.0 (11 December 2026)
 
 The handbook now brings the whole workflow, not only the rules. Every Enamelware repo can run one shared copy of it instead of keeping its own.
